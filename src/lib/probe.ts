@@ -17,10 +17,12 @@ const frames: Frame[] = [];
 const marks: { t: number; label: string }[] = [];
 
 function effectiveOpacity(el: Element): number {
+  // visibility is inherited (and can be overridden by a child), so only the element's own computed value counts.
+  if (getComputedStyle(el).visibility === "hidden") return 0;
   let o = 1;
   for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
     const cs = getComputedStyle(n);
-    if (cs.visibility === "hidden" || cs.display === "none") return 0;
+    if (cs.display === "none") return 0;
     o *= parseFloat(cs.opacity);
     if (o < 0.01) return 0;
   }
