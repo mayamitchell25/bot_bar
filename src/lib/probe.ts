@@ -146,7 +146,7 @@ export function installProbe() {
       report: () =>
         marks.map((m) => {
           const fs = frames.filter((f) => f.t >= m.t && f.t <= m.t + 1200);
-          return { label: m.label, frames: fs.length, issues: analyse(m.t - 20, m.t + 1200), motion: summary(m.t - 20, m.t + 1200) };
+          return { label: m.label, frames: fs.length, issues: analyse(m.t, m.t + 1200), motion: summary(m.t, m.t + 1200) };
         }),
     },
   });
