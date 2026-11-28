@@ -10,6 +10,7 @@ import { Desktop } from "./components/Desktop";
 import { AppWindow } from "./components/AppWindow";
 import { Bar } from "./components/Bar";
 import { DockTargets } from "./components/DockTargets";
+import { PreviewCard } from "./components/PreviewCard";
 import { clearModes } from "./components/Badge";
 
 type Mode = "app" | "bar";
@@ -29,10 +30,11 @@ export default function App() {
   const [nearZone, setNearZone] = useState<Zone | null>(null);
   const [layoutDelays, setLayoutDelays] = useState<number[]>(() => Array(N + 1).fill(0));
   const [hovered, setHovered] = useState<BotId | null>(null);
+  const [cardFor, setCardFor] = useState<BotId | null>(null);
   const reduced = useReducedMotion();
   const [badges, setBadges] = useState<Badges>({});
   const [glowKey, setGlowKey] = useState(0);
-  const [conciergeConfirmed] = useState(false);
+  const [conciergeConfirmed, setConciergeConfirmed] = useState(false);
   const [origin, setOrigin] = useState<Point>(() => zoneAnchor("right", vp));
   const [hasCollapsed, setHasCollapsed] = useState(false);
 
@@ -89,16 +91,77 @@ export default function App() {
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
+  // ---------- Hover card (120ms intent to open, 150ms grace to close) ----------
+  const openTimer = useRef<number>(0);
+  const closeTimer = useRef<number>(0);
+  const cardRef = useRef<BotId | null>(null);
+  cardRef.current = cardFor;
+
+  const closeCard = useCallback(() => {
+    clearTimeout(openTimer.current);
+    clearTimeout(closeTimer.current);
+    setCardFor(null);
+    setHovered(null);
+  }, []);
+
+  const onIconEnter = useCallback((id: BotId) => {
+    clearTimeout(closeTimer.current);
+    clearTimeout(openTimer.current);
+    setHovered(id);
+    if (cardRef.current) {
+      // Already open: slide the same card over to this icon and swap its contents.
+      setCardFor(id);
+    } else {
+      openTimer.current = window.setTimeout(() => {
+        mark(`card-open:${id}`);
+        setCardFor(id);
+      }, 120);
+    }
+  }, []);
+
+  const scheduleClose = useCallback(() => {
+    clearTimeout(openTimer.current);
+    clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      mark("card-close");
+      setCardFor(null);
+    }, 150);
+  }, []);
+
+  const onIconLeave = useCallback(() => {
+    setHovered(null);
+    scheduleClose();
+  }, [scheduleClose]);
+
+  const onCardEnter = useCallback(() => clearTimeout(closeTimer.current), []);
+
+  const approve = useCallback(() => {
+    mark("approve");
+    // Check fills first, then the dot shrinks away, then the card closes.
+    window.setTimeout(() => clearBadge("concierge", "shrink"), 260);
+    window.setTimeout(() => {
+      setConciergeConfirmed(true);
+      closeCard();
+    }, 520);
+  }, [clearBadge, closeCard]);
+
+  const dismiss = useCallback(() => {
+    mark("dismiss");
+    clearBadge("concierge", "fade");
+    window.setTimeout(closeCard, 120);
+  }, [clearBadge, closeCard]);
+
   const open = useCallback(
     (id: BotId, index: number) => {
       mark(`expand:${id}`);
+      closeCard();
       setOrigin(iconCenter(zone, { x: x.get(), y: y.get() }, index));
       setSelected(id);
       setMode("app");
       // Let the icon land in the sidebar first, then its badge shrinks away there.
       window.setTimeout(() => clearBadge(id, "shrink"), 450);
     },
-    [zone, x, y, clearBadge],
+    [zone, x, y, clearBadge, closeCard],
   );
 
   // ---------- Drag + dock ----------
@@ -110,11 +173,11 @@ export default function App() {
       x.stop();
       y.stop();
       grab.current = { x: p.x - x.get(), y: p.y - y.get() };
-      setHovered(null);
+      closeCard();
       setDragging(true);
       mark("drag-start");
     },
-    [x, y],
+    [x, y, closeCard],
   );
 
   const onDragMove = useCallback(
@@ -170,10 +233,6 @@ export default function App() {
     [x, y, barOpacity, reduced],
   );
 
-  // ---------- Hover ----------
-  const onIconEnter = useCallback((id: BotId) => setHovered(id), []);
-  const onIconLeave = useCallback(() => setHovered(null), []);
-
   const select = useCallback(
     (id: BotId) => {
       setSelected(id);
@@ -211,14 +270,25 @@ export default function App() {
               dragging={dragging}
               layoutDelays={layoutDelays}
               glowKey={glowKey}
-              hovered={hovered}
+              hovered={hovered ?? cardFor}
               onIconEnter={onIconEnter}
               onIconLeave={onIconLeave}
               onOpen={open}
               onDragStart={onDragStart}
               onDragMove={onDragMove}
               onDragEnd={onDragEnd}
-            />
+            >
+              <PreviewCard
+                botId={dragging ? null : cardFor}
+                zone={zone}
+                badge={cardFor ? badges[cardFor] : undefined}
+                conciergeConfirmed={conciergeConfirmed}
+                onApprove={approve}
+                onDismiss={dismiss}
+                onPointerEnter={onCardEnter}
+                onPointerLeave={scheduleClose}
+              />
+            </Bar>
           )}
         </AnimatePresence>
         <DockTargets near={dragging ? nearZone : null} />

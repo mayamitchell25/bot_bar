@@ -180,3 +180,27 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .bar-grip { width: 3px; height: 14px; margin: 0 3.5px; }
 .bar-icon { position: relative; width: 28px; height: 28px; display: grid; place-items: center; cursor: inherit; }
 .bar-icon-mag { display: block; width: 28px; height: 28px; }
+
+/* ---------- Hover card ---------- */
+.card-slot { position: absolute; left: 0; top: 0; width: 0; height: 0; display: flex; z-index: 2; }
+.card-slot.right { flex-direction: row; justify-content: flex-end; align-items: center; }
+.card-slot.left { flex-direction: row; justify-content: flex-start; align-items: center; }
+.card-slot.bottom { flex-direction: column; justify-content: flex-end; align-items: center; }
+.card-slot.top { flex-direction: column; justify-content: flex-start; align-items: center; }
+.card {
+  flex: none; width: 292px; border-radius: 14px; overflow: hidden; color: var(--text);
+  background: rgba(18, 18, 22, 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 16px 40px rgba(0, 0, 0, 0.3), 0 3px 10px rgba(0, 0, 0, 0.18);
+}
+.card-sizer { overflow: hidden; }
+.card-content { padding: 12px 14px 13px; }
+.card-head { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+.card-icon { width: 18px; height: 18px; flex: none; }
+.card-text { margin: 5px 0 0; font-size: 14px; line-height: 1.42; color: #d9d9de; }
+.card-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.card-btn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.card-btn.dismiss { background: rgba(255, 255, 255, 0.09); color: #c9c9cf; }
+.card-btn.dismiss:hover { background: rgba(255, 255, 255, 0.14); }
