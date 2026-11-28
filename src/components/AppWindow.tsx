@@ -12,8 +12,10 @@ interface Props {
   onSelect: (id: BotId) => void;
   badges: Badges;
   conciergeConfirmed: boolean;
-  /** Where the window collapses to / grows from (the bar). null = first load, no entrance. */
-  origin: Point | null;
+  /** Where the window collapses to / grows from (the bar). */
+  origin: Point;
+  /** Grow out of the bar on mount (false on first load). */
+  enter: boolean;
 }
 
 const COLLAPSED_SCALE = 0.42;
@@ -22,19 +24,18 @@ const COLLAPSED_SCALE = 0.42;
  * The window never fades as a whole: its chrome fades while the sidebar icons stay
  * opaque, so they can fly to/from the bar as shared layout elements.
  */
-export function AppWindow({ selected, onSelect, badges, conciergeConfirmed, origin }: Props) {
+export function AppWindow({ selected, onSelect, badges, conciergeConfirmed, origin, enter }: Props) {
   const [isPresent, safeToRemove] = usePresence();
   const reduced = useReducedMotion();
   const vp = useViewport();
   const rect = windowRect(vp.w, vp.h);
 
-  const startCollapsed = origin !== null;
+  const startCollapsed = enter;
   const scale = useMotionValue(startCollapsed && !reduced ? COLLAPSED_SCALE : 1);
   const fade = useMotionValue(startCollapsed ? 0 : 1);
 
   // Scale around the bar, so the window visibly shrinks into / grows out of it.
   const { originX, originY } = useMemo(() => {
-    if (!origin) return { originX: 0.5, originY: 0.5 };
     return {
       originX: (origin.x - rect.left) / rect.width,
       originY: (origin.y - rect.top) / rect.height,
@@ -56,17 +57,20 @@ export function AppWindow({ selected, onSelect, badges, conciergeConfirmed, orig
   return (
     <motion.div
       className="app-window"
-      data-probe="window"
       style={{ ...rect, scale, originX, originY, pointerEvents: isPresent ? "auto" : "none" }}
       onClick={(e) => e.stopPropagation()}
     >
-      <motion.div className="app-window-bg" style={{ opacity: fade }}>
-        <div className="app-window-sidebar-bg" />
+      {/* One group fade for all chrome: no double-exposed layers mid-transition. */}
+      <motion.div className="app-window-fade" style={{ opacity: fade }} data-probe="window">
+        <div className="app-window-bg">
+          <div className="app-window-sidebar-bg" />
+        </div>
+        <Sidebar selected={selected} onSelect={onSelect} badges={badges} layer="chrome" />
+        <div className="app-window-main">
+          <ChatPane selected={selected} conciergeConfirmed={conciergeConfirmed} />
+        </div>
       </motion.div>
-      <Sidebar selected={selected} onSelect={onSelect} badges={badges} fade={fade} />
-      <motion.div className="app-window-main" style={{ opacity: fade }}>
-        <ChatPane selected={selected} conciergeConfirmed={conciergeConfirmed} />
-      </motion.div>
+      <Sidebar selected={selected} onSelect={onSelect} badges={badges} layer="icons" />
     </motion.div>
   );
 }

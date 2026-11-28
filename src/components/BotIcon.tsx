@@ -73,10 +73,12 @@ interface BotIconProps {
   /** Shared element id: the sidebar icon and the bar icon are the same element. */
   layoutId?: string;
   layoutTransition?: Transition;
+  /** Probe id prefix ("side" / "bar") for the frame self-check. */
+  probe?: string;
   children?: ReactNode;
 }
 
-export function BotIcon({ bot, size, layoutId, layoutTransition, children }: BotIconProps) {
+export function BotIcon({ bot, size, layoutId, layoutTransition, probe, children }: BotIconProps) {
   return (
     <motion.div
       className="bot-icon"
@@ -84,7 +86,8 @@ export function BotIcon({ bot, size, layoutId, layoutTransition, children }: Bot
       layoutCrossfade={false}
       transition={layoutTransition ? { layout: layoutTransition } : undefined}
       style={{ width: size, height: size }}
-      data-probe={layoutId ? `icon:${layoutId}` : undefined}
+      data-probe={probe ? `${probe}:${bot.id}` : undefined}
+      data-probe-group={probe ? `icon:${bot.id}` : undefined}
     >
       <BotGlyph shape={bot.shape} color={bot.color} />
       {children}

@@ -12,8 +12,8 @@ export function Desktop({ appFocused, onClickAway }: { appFocused: boolean; onCl
               key={appName}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ type: "spring", visualDuration: 0.25, bounce: 0 }}
+              exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }}
+              transition={{ type: "spring", visualDuration: 0.25, bounce: 0, delay: 0.06 }}
             >
               {appName}
             </motion.span>
