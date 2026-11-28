@@ -155,8 +155,20 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     0 10px 30px rgba(0, 0, 0, 0.28),
     0 2px 6px rgba(0, 0, 0, 0.18);
 }
+.bar-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 14px rgba(140, 180, 255, 0.35);
+}
 .bar-grip { position: relative; background: rgba(255, 255, 255, 0.28); flex: none; }
-.bar.v .bar-grip { width: 14px; height: 3px; margin: 3.5px 0; }
-.bar.h .bar-grip { width: 3px; height: 14px; margin: 0 3.5px; }
+.bar.v .bar-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 14px rgba(140, 180, 255, 0.35);
+}
+.bar-grip { width: 14px; height: 3px; margin: 3.5px 0; }
+.bar.h .bar-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 14px rgba(140, 180, 255, 0.35);
+}
+.bar-grip { width: 3px; height: 14px; margin: 0 3.5px; }
 .bar-icon { position: relative; width: 28px; height: 28px; display: grid; place-items: center; }
 .bar-icon-mag { display: block; width: 28px; height: 28px; }

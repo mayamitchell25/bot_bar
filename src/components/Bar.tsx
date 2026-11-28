@@ -11,6 +11,8 @@ interface Props {
   x: MotionValue<number>;
   y: MotionValue<number>;
   badges: Badges;
+  /** Changes whenever a new badge arrives: drives a brief edge glow. */
+  glowKey: number;
   onOpen: (id: BotId, index: number) => void;
 }
 
@@ -19,7 +21,7 @@ interface Props {
  * icons. The glass is a sibling layer behind the icons, so it can fade in/out on its own
  * while the icons (shared with the sidebar) fly in at full opacity.
  */
-export function Bar({ zone, x, y, badges, onOpen }: Props) {
+export function Bar({ zone, x, y, badges, glowKey, onOpen }: Props) {
   const vertical = isVertical(zone);
   const [isPresent, safeToRemove] = usePresence();
 
@@ -41,6 +43,16 @@ export function Bar({ zone, x, y, badges, onOpen }: Props) {
           initial={{ opacity: 0, scale: 0.8 }}
           animate={isPresent ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
           transition={{ layout: springs.morph, default: springs.smooth, opacity: { duration: 0.24, ease: "easeOut" } }}
+        />
+        {/* A 1px brighter edge for ~600ms when something new arrives: peripheral-vision cue. */}
+        <motion.div
+          key={glowKey}
+          className="bar-glow"
+          layout
+          style={{ borderRadius: RADIUS }}
+          initial={{ opacity: 0 }}
+          animate={glowKey ? { opacity: [0, 1, 0] } : { opacity: 0 }}
+          transition={{ opacity: { duration: 0.65, times: [0, 0.22, 1], ease: "easeOut" }, layout: springs.morph }}
         />
         <motion.div
           className="bar-grip"
