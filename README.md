@@ -15,26 +15,15 @@ npm run dev
 
 Then open the URL Vite prints (usually http://localhost:5173).
 
-| Try | What happens |
-| --- | --- |
-| Click outside the window | The app collapses into the bar (icons are shared layout elements) |
-| Wait 3s / 6s | Concierge asks for approval (blue dot), Design is ready (green check) |
-| Hover an icon | Dock-style magnify and a preview card that slides between icons |
-| Approve / dismiss on the Concierge card | The check fills, the dot shrinks or fades, the card closes |
-| Drag the bar | Follows the pointer 1:1, then springs to the nearest edge and morphs orientation |
-| Click an icon | The app grows back out of that icon, opened on that bot |
-| Press **D** | Hidden demo mode: auto-plays the whole story for recording |
-| Speaker button (bottom-left) | Optional tick and chime sounds (muted by default) |
+- **`index.html`** is the live, interactive version. Click outside the Grok Bot window to send it behind the browser and bring in the panel. Drag the panel to any edge, hover an avatar for its latest line, and click an avatar to bring the app back on that chat.
+- **`demo.html`** is the original scripted film of the same scene. Add `#t=8.3` to the URL to freeze on one moment.
 
-`prefers-reduced-motion` is respected: everything becomes a short fade.
+Both pages share the same CSS, bot shapes and curves (`--travel` = `cubic-bezier(0.45, 0, 0.1, 1)`, `--arrive` = `cubic-bezier(0.25, 0.8, 0.25, 1)`). The live page times every interaction with the demo's own offsets and durations, measured from when you act.
 
-## Self-check
-
-`scripts/selfcheck.mjs` plays the demo in headless Chrome with a frame probe (`?probe`) that samples every animated element on each frame. It fails if any transition does most of its change in a single frame, or pops an element in or out. It also saves every rendered frame to `recordings/`.
+## Check it
 
 ```bash
-npm run dev                                       # terminal 1
-npm run selfcheck                                 # terminal 2 (needs Google Chrome; REDUCED=1 for reduced motion)
+node scripts/live-check.mjs http://localhost:5173/ recordings
 ```
 
-Built with Vite, React, TypeScript and [Motion](https://motion.dev).
+This drives the live page with real mouse input in headless Chrome (needs Google Chrome). It samples every animated element on every frame, fails on any single-frame cut, and saves a still of each state to `recordings/`.

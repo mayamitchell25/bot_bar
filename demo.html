@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grok Bot mini mode, v3</title>
+<!--
+  Grok Bot mini mode, v3. The whole scene is a pure function of time: render(t) in seconds.
+  Nothing uses CSS transitions, so every frame can be filmed exactly (see film.mjs), and any
+  moment can be shown as a still: open with #t=8.3 in the URL.
+  Motion follows Benji Taylor's Stageshow rules: travel cubic-bezier(0.45, 0, 0.1, 1),
+  arrival cubic-bezier(0.25, 0.8, 0.25, 1), staggers in reading order, one continuous cursor,
+  nothing pops. Cursor art is the macOS pointer and hands from Stageshow's kit (MIT, Benji Taylor).
+-->
+<style>
+
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; }
+  body { font-family: Inter, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  :root {
+    --panel: #0e0e0e; --hover: #232323; --ink: #f2f2f2; --ink-2: #9b9b9b; --ink-3: #6b6b6b;
+    --ready: #3b82f6; --needs: #ef4444; --eye: #1a1a1a;
+    --travel: cubic-bezier(0.45, 0, 0.1, 1); --arrive: cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+  .desk { position: relative; width: 1440px; height: 900px; overflow: hidden; background: #565e69; }
+  .menubar { position: absolute; z-index: 30; inset: 0 0 auto 0; height: 26px; background: rgba(30,32,36,.38); display: flex; align-items: center; padding: 0 14px; gap: 18px; color: rgba(255,255,255,.92); font-size: 13px; }
+  .menubar b { font-weight: 600; } .menubar .sp { flex: 1; } .menubar .clock { font-variant-numeric: tabular-nums; font-weight: 500; }
+
+  /* ---------- the browser (the other app) ---------- */
+  .browser { position: absolute; left: 40px; top: 50px; width: 1460px; height: 900px; background: #fff; border-radius: 12px 12px 0 0; box-shadow: 0 0 0 1px rgba(0,0,0,.18), 0 24px 60px -12px rgba(0,0,0,.35); overflow: hidden; z-index: 2; }
+  .bar { height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: #f4f4f5; border-bottom: 1px solid #e6e6e8; }
+  .lights { display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }
+  .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+  .dim .lights i { background: #d5d5d8; } .appwin.dim .lights i { background: #3a3a3a; }
+  .navs { display: flex; gap: 10px; margin-left: 8px; } .navs svg { width: 16px; height: 16px; color: #8a8a8e; }
+  .url { margin-left: 210px; width: 520px; height: 30px; border-radius: 999px; background: #e9e9eb; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: #3a3a3c; }
+  .url svg { width: 12px; height: 12px; color: #8a8a8e; }
+  .page { display: grid; grid-template-columns: 232px 1fr; height: 100%; }
+  .side { border-right: 1px solid #efeff1; padding: 22px 16px; display: flex; flex-direction: column; gap: 6px; background: #fbfbfb; }
+  .b { display: block; height: 8px; border-radius: 4px; background: #e7e7ea; }
+  .side .row { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 6px; }
+  .side .row.on { background: #efeff2; } .side .ic { width: 14px; height: 14px; border-radius: 4px; background: #dedee2; flex: none; }
+  .side .row.on .ic { background: #c9c9cf; } .side .row.on .b { background: #d4d4d9; } .side .gap { height: 14px; }
+  .doc { padding: 56px 0 0 96px; width: 760px; }
+  .doc .crumb { font-size: 13px; color: #8a8a8e; margin-bottom: 18px; }
+  .doc .title { font-size: 30px; line-height: 1.2; font-weight: 650; color: #1c1c1e; letter-spacing: -.012em; margin-bottom: 10px; }
+  .doc .meta { font-size: 13px; color: #8a8a8e; margin-bottom: 34px; }
+  .doc .p { display: flex; flex-direction: column; gap: 11px; margin-bottom: 30px; } .doc .p .b { height: 9px; background: #ececef; }
+  .doc .h2 { font-size: 18px; font-weight: 600; color: #1c1c1e; margin-bottom: 16px; }
+  .doc .card { height: 150px; border-radius: 10px; background: #f5f5f7; border: 1px solid #ededf0; margin-bottom: 30px; }
+
+  /* ---------- the Grok Bot desktop window ---------- */
+  .appwin { position: absolute; left: 120px; top: 92px; width: 1040px; height: 700px; border-radius: 12px; overflow: hidden; background: #0e0e0e; z-index: 1;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.09) inset, 0 0 0 .5px rgba(0,0,0,.7), 0 30px 70px -14px rgba(0,0,0,.55), 0 10px 24px -10px rgba(0,0,0,.4);
+    transform-origin: 50% 50%; }
+  .appwin.front { z-index: 5; }
+  .appwin .tbar { position: absolute; inset: 0 0 auto 0; height: 44px; display: flex; align-items: center; padding: 0 16px; z-index: 2; }
+  .appwin .tbar .t { position: absolute; left: 0; right: 0; text-align: center; font-size: 13px; font-weight: 600; color: #cfcfcf; pointer-events: none; }
+  .appwin .grid { display: grid; grid-template-columns: 272px 1fr; height: 100%; }
+  .appwin .sb { padding: 52px 12px 12px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid #1b1b1b; }
+  .sbrow { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; }
+  .sbrow.on { background: #202020; }
+  .sbrow .av { width: 26px; height: 26px; flex: none; }
+  .sbrow .tx { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .sbrow .nm { font-size: 14px; line-height: 1.3; color: #f2f2f2; font-weight: 500; }
+  .sbrow .pv { font-size: 13px; line-height: 1.3; color: #8d8d8d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .main { position: relative; background: #121212; display: flex; flex-direction: column; }
+  .chead { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 24px; margin-top: 44px; border-bottom: 1px solid #1d1d1d; flex: none; }
+  .chead .av { width: 22px; height: 22px; } .chead .nm { font-size: 14px; font-weight: 600; color: #f2f2f2; }
+  .thread { flex: 1; padding: 28px 48px 0; display: flex; flex-direction: column; gap: 22px; }
+  .me { align-self: flex-end; max-width: 380px; background: #262626; color: #ececec; font-size: 14px; line-height: 1.4; padding: 9px 14px; border-radius: 16px; }
+  .bot { display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
+  .bot .say { font-size: 14px; line-height: 1.5; color: #e6e6e6; }
+  .bot .ln { display: flex; flex-direction: column; gap: 9px; } .bot .ln .b { background: #262626; height: 8px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+  .opt { height: 150px; border-radius: 10px; background: #191919; box-shadow: inset 0 0 0 1px #262626; padding: 12px; display: grid; grid-template-columns: 34px 1fr; gap: 10px; }
+  .opt .c1 { border-radius: 5px; background: #232323; }
+  .opt .c2 { display: flex; flex-direction: column; gap: 8px; } .opt .c2 .b { background: #262626; height: 7px; }
+  .opt .c2 .blk { height: 54px; border-radius: 6px; background: #202020; margin-top: 4px; }
+  .opt.alt { grid-template-columns: 1fr; grid-template-rows: 22px 1fr; } .opt.alt .c1 { height: 22px; }
+  .opt.alt .c2 { flex-direction: row; } .opt.alt .c2 > div { flex: 1; border-radius: 6px; background: #202020; }
+  .composer { margin: 0 48px 24px; height: 48px; border-radius: 14px; background: #1a1a1a; box-shadow: inset 0 0 0 1px #262626; display: flex; align-items: center; padding: 0 16px; font-size: 14px; color: #6f6f6f; flex: none; }
+
+  
+  /* ---------- the floating panel: one rigid pill that reshapes on snap ---------- */
+  .fp { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; }
+  .fp .surf { position: absolute; inset: 0; border-radius: 14px; background: var(--panel);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.09) inset, 0 0 0 .5px rgba(0,0,0,.6), 0 10px 28px -6px rgba(0,0,0,.42), 0 3px 8px -2px rgba(0,0,0,.28); }
+  .handle { position: absolute; width: 20px; height: 4px; margin: -2px 0 0 -10px; border-radius: 2px; background: #4d4d4d; }
+  .cell { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 8px; display: grid; place-items: center; }
+  .cell .av { width: 31px; height: 31px; }
+  .av { display: block; overflow: visible; }
+  .av .body, .av .eyes { transform-box: view-box; transform-origin: 50% 70%; }
+  .av .eyes rect { fill: var(--eye); transform-box: fill-box; transform-origin: 50% 50%; }
+  .badge { position: absolute; top: 5px; right: 5px; width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--panel); }
+  .badge.ready { background: var(--ready); } .badge.needs { background: var(--needs); }
+  .preview { position: absolute; z-index: 19; border-radius: 16px; background: rgba(0,0,0,.035); box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); }
+  .tip { position: absolute; z-index: 21; width: max-content; padding: 9px 12px 10px; border-radius: 10px; background: #1b1b1b; box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 8px 24px -6px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.25); }
+  .tip .n { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.3; font-weight: 600; color: var(--ink); }
+  .tip .n i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .tip .l { margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+  .cur { position: absolute; z-index: 40; left: 0; top: 0; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.28)); display: none; }
+
+  /* ---------- Grok Bot desktop app, v4 ---------- */
+  .appwin { background: #0e0e0e; }
+  .appwin .tbar { height: 52px; padding: 0 18px; }
+  .appwin .grid { grid-template-columns: 280px 1fr; }
+  .appwin .sb { position: relative; padding: 0; border-right: 1px solid #191919; display: block; gap: 0; }
+  .ic { width: 16px; height: 16px; display: block; }
+  .sb-top { height: 52px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 14px; }
+  .rb { width: 30px; height: 30px; border-radius: 50%; background: #1c1c1c; display: grid; place-items: center; color: #c4c4c4; }
+  .rb .ic { width: 15px; height: 15px; }
+  .primary { display: flex; flex-direction: column; align-items: center; padding: 6px 0 18px; }
+  .pav { position: relative; width: 56px; height: 56px; }
+  .av-primary { width: 56px; height: 56px; display: block; }
+  .pav .star { position: absolute; right: -3px; bottom: -1px; width: 20px; height: 20px; filter: drop-shadow(0 0 0 #0e0e0e); }
+  .pav .star path { paint-order: stroke; }
+  .pname { margin-top: 10px; font-size: 14px; line-height: 1.3; font-weight: 600; color: #f2f2f2; }
+  .rows { padding: 0 10px; display: flex; flex-direction: column; gap: 4px; }
+  .sbrow { display: flex; align-items: center; gap: 13px; padding: 8px 12px 8px 9px; border-radius: 13px; }
+  .sbrow.on { background: #202020; }
+  .sbrow .av { width: 25px; height: 25px; flex: none; }
+  .sbrow .tx { gap: 3px; }
+  .sbrow .nm { font-size: 14.5px; font-weight: 500; color: #f4f4f4; }
+  .sbrow .pv { font-size: 13.5px; color: #8e8e8e; }
+  .acct { position: absolute; left: 10px; right: 10px; bottom: 12px; display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 9px; }
+  .mm { width: 30px; height: 30px; border-radius: 50%; background: #2e2e2e; color: #e9e9e9; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; display: grid; place-items: center; flex: none; }
+  .an { flex: 1; font-size: 14px; font-weight: 500; color: #f2f2f2; }
+  .sq { width: 30px; height: 30px; border-radius: 8px; background: #1c1c1c; display: grid; place-items: center; color: #bdbdbd; }
+  .main { background: #0e0e0e; }
+  .chead { position: relative; height: 52px; margin-top: 0; border-bottom: 0; justify-content: center; padding: 0; }
+  .hpill { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 13px 0 7px; border-radius: 999px; background: #1b1b1b; }
+  .hpill .av { width: 20px; height: 20px; } .hpill .nm { font-size: 13.5px; font-weight: 600; color: #f2f2f2; }
+  .priv { position: absolute; right: 16px; top: 12px; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 11px; border-radius: 999px; background: #1b1b1b; color: #cfcfcf; font-size: 12.5px; font-weight: 500; }
+  .priv .ic { width: 12px; height: 12px; }
+  .thread { width: 640px; margin: 0 auto; padding: 22px 0 0; gap: 10px; }
+  .stamp { align-self: center; font-size: 12px; color: #767676; margin: 4px 0 8px; }
+  .me { align-self: flex-end; max-width: 420px; background: #d9418f; color: #fff; font-size: 14.5px; line-height: 1.42; padding: 9px 14px; border-radius: 18px; }
+  .them { align-self: flex-start; max-width: 470px; background: #1f1f1f; color: #ececec; font-size: 14.5px; line-height: 1.45; padding: 10px 14px; border-radius: 18px; }
+  .opts { width: 470px; margin-top: 2px; }
+  .composer { width: 640px; margin: 0 auto 22px; height: 52px; border-radius: 26px; background: #1a1a1a; box-shadow: inset 0 0 0 1px #262626; padding: 0 8px 0 16px; gap: 12px; color: #767676; font-size: 14.5px; }
+  .composer .ph { flex: 1; } .composer .ic { width: 18px; height: 18px; color: #a8a8a8; }
+  .composer .go { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+  .composer .go .ic { width: 17px; height: 17px; color: #fff; }
+
+  /* ---------- v4b: matched to Maya's screenshots (spec from the parent) ---------- */
+  .appwin { left: 104px; top: 84px; width: 1130px; height: 724px; background: #0f0f0f; }
+  .appwin .tbar { height: 52px; padding: 0 16px; }
+  .appwin .grid { grid-template-columns: 232px 1fr; }
+  .appwin .sb { background: #141414; border-right: 1px solid #1c1c1c; }
+  .sb-top { height: 52px; gap: 8px; padding: 0 12px; }
+  .rb { width: 32px; height: 32px; background: #232323; color: #cfcfcf; }
+  .rb .ic { width: 15px; height: 15px; }
+  .primary { padding: 4px 0 18px; }
+  .pav, .av-primary { width: 56px; height: 56px; }
+  .pbadge { position: absolute; right: -4px; bottom: -3px; width: 21px; height: 21px; border-radius: 50%; background: #f08a24; box-shadow: 0 0 0 2.5px #141414; display: grid; place-items: center; }
+  .pbadge svg { width: 13px; height: 13px; display: block; }
+  .pname { margin-top: 9px; font-size: 13px; font-weight: 400; color: #f2f2f2; }
+  .rows { padding: 0 8px; gap: 2px; }
+  .sbrow { height: 52px; padding: 0 10px; gap: 11px; border-radius: 12px; }
+  .sbrow.on { background: #242424; }
+  .sbrow .av { width: 30px; height: 30px; }
+  .sbrow .tx { gap: 2px; }
+  .sbrow .nm { font-size: 14px; font-weight: 500; line-height: 1.3; }
+  .sbrow .pv { font-size: 12.5px; color: #8c8c8c; line-height: 1.3; }
+  .acct { left: 8px; right: 8px; bottom: 10px; padding: 6px 4px 6px 10px; gap: 10px; }
+  .mm { width: 28px; height: 28px; background: #2a2a2a; color: #cfcfcf; font-size: 11px; font-weight: 500; }
+  .an { font-size: 13px; }
+  .sq { width: 30px; height: 30px; border-radius: 50%; background: #232323; color: #cfcfcf; }
+  .sq .ic { width: 15px; height: 15px; }
+  .main { background: #0f0f0f; }
+  .chead { height: 52px; background: none; }
+  .hpill { height: 30px; gap: 7px; padding: 0 12px 0 6px; background: #1f1f1f; }
+  .hpill .av { width: 20px; height: 20px; } .hpill .nm { font-size: 13px; font-weight: 500; }
+  .priv { top: 12px; right: 14px; height: 28px; background: #121212; box-shadow: inset 0 0 0 1px #2a2a2a; color: #cfcfcf; font-size: 12.5px; font-weight: 400; }
+  .thread { width: 620px; padding-top: 18px; gap: 8px; }
+  .stamp { font-size: 11.5px; color: #7a7a7a; margin: 2px 0 6px; }
+  .me { max-width: 341px; font-size: 13.5px; line-height: 1.5; padding: 8px 13px; border-radius: 14px; color: #fff; }
+  .them { max-width: 341px; background: #262626; color: #e8e8e8; font-size: 13.5px; line-height: 1.5; padding: 8px 13px; border-radius: 14px; }
+  .newdiv { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; color: #e0468f; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; }
+  .newdiv::before, .newdiv::after { content: ""; flex: 1; height: 1px; background: rgba(224,70,143,.55); }
+  .opts { width: 400px; margin-top: 2px; }
+  .opt { height: 128px; }
+  .composer { width: 620px; margin: 0 auto 16px; height: 44px; border-radius: 16px; background: #1a1a1a; box-shadow: inset 0 0 0 1px #2c2c2c; padding: 0 8px 0 9px; gap: 10px; font-size: 13.5px; color: #7c7c7c; }
+  .composer .plus { width: 26px; height: 26px; border-radius: 50%; background: #262626; display: grid; place-items: center; flex: none; }
+  .composer .plus .ic { width: 15px; height: 15px; color: #cfcfcf; }
+  .composer .mic { width: 17px; height: 17px; color: #9a9a9a; }
+  .composer .go { width: 28px; height: 28px; }
+  .composer .go .ic { width: 15px; height: 15px; }
+  .cap { margin-top: 6px; font-size: 11.5px; color: #8c8c8c; }
+  .optw { display: flex; flex-direction: column; }
+  .doc .txt { font-size: 15px; line-height: 1.6; color: #3a3a3c; margin-bottom: 14px; max-width: 640px; }
+  .doc .txtl { font-size: 15px; line-height: 1.6; color: #3a3a3c; margin: 0 0 30px 20px; }
+  .tip { max-width: 290px; }
+</style>
+</head>
+<body>
+<div class="desk" id="desk">
+<div class="menubar"><b id="appname">Browser</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="sp"></span><span class="clock">Mon Nov 9&nbsp;&nbsp;2:04 PM</span></div>
+
+  <div class="browser" id="browser">
+    <div class="bar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="navs">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="opacity:.5"><path d="m6 3 5 5-5 5"/></svg>
+      </div>
+      <div class="url"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v4a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 12.5v-4A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z"/></svg>docs.example.com/3d-print-lantern</div>
+    </div>
+    <div class="page">
+      <div class="side">
+        <div class="row"><span class="ic"></span><span class="b" style="width:92px"></span></div>
+        <div class="row"><span class="ic"></span><span class="b" style="width:70px"></span></div>
+        <div class="row"><span class="ic"></span><span class="b" style="width:104px"></span></div>
+        <div class="gap"></div>
+        <div class="row on"><span class="ic"></span><span class="b" style="width:84px"></span></div>
+        <div class="row"><span class="ic"></span><span class="b" style="width:118px"></span></div>
+        <div class="row"><span class="ic"></span><span class="b" style="width:64px"></span></div>
+        <div class="row"><span class="ic"></span><span class="b" style="width:96px"></span></div>
+      </div>
+      <div class="doc">
+        <div class="crumb">Projects / 3D print</div>
+        <div class="title">3D print lantern mockup</div>
+        <div class="meta">Edited by Benji 12 minutes ago</div>
+        <div class="txt">A desk lamp inspired by traditional Japanese lanterns. The shade is a folded-paper form printed in translucent PLA, lit from inside by a warm 2700K LED.</div>
+        <div class="txt">The goal: make hard plastic appear so delicate that it could be mistaken for washi paper.</div>
+        <div class="h2" style="margin-top:30px">Print notes</div>
+        <ul class="txtl"><li>Shade printed in vase mode, 0.2 mm walls so the light glows through</li><li>Base in matte black PLA with a threaded socket mount</li><li>About 9 hours on a standard 220 mm bed</li></ul>
+        <div class="card"></div>
+        <div class="p"><span class="b" style="width:94%"></span><span class="b" style="width:80%"></span><span class="b" style="width:52%"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="appwin" id="app">
+    <div class="tbar"><div class="lights"><i></i><i></i><i></i></div></div>
+    <div class="grid">
+      <div class="sb">
+        <div class="sb-top"><span class="rb"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span><span class="rb"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div>
+        <div class="primary">
+          <span class="pav"><svg class="av-primary" viewBox="5 5 30 30"><g transform="rotate(-9 20 20)"><path d="M20 7.6c6.8 0 12.6 4.6 12.6 11.6 0 7.4-5.4 13.2-12.6 13.2S7.4 26.6 7.4 19.2C7.4 12.2 13.2 7.6 20 7.6Z" fill="#ececec"/><g><rect x="14.8" y="16.4" width="3.4" height="7.4" rx="1.7" fill="#1a1a1a"/><rect x="21.6" y="16.4" width="3.4" height="7.4" rx="1.7" fill="#1a1a1a"/></g></g></svg>
+            <span class="pbadge"><svg viewBox="0 0 24 24"><path d="M12 5.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L12 15.4l-3.8 2 .7-4.3-3.1-3 4.3-.6Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></span></span>
+          <div class="pname">Grok Bot</div>
+        </div>
+        <div class="rows" id="sb"></div>
+        <div class="acct"><span class="mm">MM</span><span class="an">Maya Mitchell</span><span class="sq"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7"/><path d="M13.5 17h7"/></svg></span></div>
+      </div>
+      <div class="main">
+        <div class="chead" id="chead"></div>
+        <div class="thread" id="thread"></div>
+        <div class="composer" id="composer"></div>
+      </div>
+    </div>
+  </div>
+  <div class="fp" id="fp"><div class="surf"></div><div class="handle" id="handle"></div><div id="cells"></div></div>
+  <div class="tip" id="tip"><div class="n"><i></i><span class="tn"></span></div><div class="l"></div></div>
+  <svg class="cur" id="cur-pointer" width="24" height="24" viewBox="0 0 32 32" fill="none"><g transform="translate(10 7)"><path d="m6.148 18.473 1.863-1.003 1.615-.839-2.568-4.816h4.332l-11.379-11.408v16.015l3.316-3.221z" fill="#fff"/><path d="m6.431 17 1.765-.941-2.775-5.202h3.604l-8.025-8.043v11.188l2.53-2.442z" fill="#000"/></g></svg>
+  <svg class="cur" id="cur-open" width="26" height="26" viewBox="0 0 32 32" fill="none">
+      <g transform="translate(7 6)">
+        <path d="m4.5557 8.5742c-.098-.375-.196-.847-.406-1.552-.167-.557-.342-.859-.47-1.233-.155-.455-.303-.721-.496-1.181-.139-.329-.364-1.048-.457-1.44-.119-.509.033-.924.244-1.206.253-.339.962-.49 1.357-.351.371.13.744.512.916.788.288.46.357.632.717 1.542.393.992.564 1.918.611 2.231l.085.452c-.001-.04-.043-1.122-.044-1.162-.035-1.029-.06-1.823-.038-2.939.002-.126.064-.587.084-.715.078-.5.305-.8.673-.979.412-.201.926-.215 1.401-.017.423.173.626.55.687 1.022.014.109.094.987.093 1.107-.013 1.025.006 1.641.015 2.174.004.231.003 1.625.017 1.469.061-.656.094-3.189.344-3.942.144-.433.405-.746.794-.929.431-.203 1.113-.07 1.404.243.285.305.446.692.482 1.153.032.405-.019.897-.02 1.245 0 .867-.021 1.324-.037 2.121-.001.038-.015.298.023.182.094-.28.188-.542.266-.745.049-.125.241-.614.359-.859.114-.234.211-.369.415-.688.2-.313.415-.448.668-.561.54-.235 1.109.112 1.301.591.086.215.009.713-.028 1.105-.061.647-.254 1.306-.352 1.648-.128.447-.274 1.235-.34 1.601-.072.394-.234 1.382-.359 1.82-.086.301-.371.978-.652 1.384 0 0-1.074 1.25-1.192 1.812-.117.563-.078.567-.101.965-.024.399.121.923.121.923s-.802.104-1.234.034c-.391-.062-.875-.841-1-1.078-.172-.328-.539-.265-.682-.023-.225.383-.709 1.07-1.051 1.113-.668.084-2.054.03-3.139.02 0 0 .185-1.011-.227-1.358-.305-.26-.83-.784-1.144-1.06l-.832-.921c-.284-.36-.629-1.093-1.243-1.985-.348-.504-1.027-1.085-1.284-1.579-.223-.425-.331-.954-.19-1.325.225-.594.675-.897 1.362-.832.519.05.848.206 1.238.537.225.19.573.534.75.748.163.195.203.276.377.509.23.307.302.459.214.121" fill="#fff" />
+        <g stroke="#000" stroke-linecap="round" stroke-width=".75">
+          <path d="m4.5557 8.5742c-.098-.375-.196-.847-.406-1.552-.167-.557-.342-.859-.47-1.233-.155-.455-.303-.721-.496-1.181-.139-.329-.364-1.048-.457-1.44-.119-.509.033-.924.244-1.206.253-.339.962-.49 1.357-.351.371.13.744.512.916.788.288.46.357.632.717 1.542.393.992.564 1.918.611 2.231l.085.452c-.001-.04-.043-1.122-.044-1.162-.035-1.029-.06-1.823-.038-2.939.002-.126.064-.587.084-.715.078-.5.305-.8.673-.979.412-.201.926-.215 1.401-.017.423.173.626.55.687 1.022.014.109.094.987.093 1.107-.013 1.025.006 1.641.015 2.174.004.231.003 1.625.017 1.469.061-.656.094-3.189.344-3.942.144-.433.405-.746.794-.929.431-.203 1.113-.07 1.404.243.285.305.446.692.482 1.153.032.405-.019.897-.02 1.245 0 .867-.021 1.324-.037 2.121-.001.038-.015.298.023.182.094-.28.188-.542.266-.745.049-.125.241-.614.359-.859.114-.234.211-.369.415-.688.2-.313.415-.448.668-.561.54-.235 1.109.112 1.301.591.086.215.009.713-.028 1.105-.061.647-.254 1.306-.352 1.648-.128.447-.274 1.235-.34 1.601-.072.394-.234 1.382-.359 1.82-.086.301-.371.978-.652 1.384 0 0-1.074 1.25-1.192 1.812-.117.563-.078.567-.101.965-.024.399.121.923.121.923s-.802.104-1.234.034c-.391-.062-.875-.841-1-1.078-.172-.328-.539-.265-.682-.023-.225.383-.709 1.07-1.051 1.113-.668.084-2.054.03-3.139.02 0 0 .185-1.011-.227-1.358-.305-.26-.83-.784-1.144-1.06l-.832-.921c-.284-.36-.629-1.093-1.243-1.985-.348-.504-1.027-1.085-1.284-1.579-.223-.425-.331-.954-.19-1.325.225-.594.675-.897 1.362-.832.519.05.848.206 1.238.537.225.19.573.534.75.748.163.195.203.276.377.509.23.307.302.459.214.121" stroke-linejoin="round" />
+          <path d="m11.566 12.734v-3.459" />
+          <path d="m9.551 12.746-.016-3.473" />
+          <path d="m7.555 9.305.021 3.426" />
+        </g>
+      </g>
+    </svg>
+  <svg class="cur" id="cur-grab" width="30" height="30" viewBox="0 0 32 32" fill="none">
+      <g transform="translate(8 9)">
+        <path d="m3.44281398 1.68449726c-.74326136.27630142-1.05584685.8131257-1.07636853 1.38003696-.01344897.37336893.06665513.72649286.23114214 1.18694303-.02596219-.07267623.09676488.29282004.12116236.37362273.05052942.16918921-.4865367-.05865774-.81377307.00741883-.36363321.07113868-.84783757.38332307-1.10006887.79754775-.29643467.48542737-.3109609 1.04368567-.08235979 2.04824266.12491868.54736183.36572145 1.00836814.71076689 1.44594879.15329951.1944118.5713628.64726015.60307236.6875974l.84854343.94062339c.15080214.1358526.25794954.2361946.57590427.5380259.3147558.2987762.4647038.4380078.60308951.555976.05846214.0492474.10784267.1797116.12740685.3736249.01609788.1595565.01049553.3375341-.0090192.5090254-.00674888.0593077-.01325791.1020883-.01698742.1224696-.04189161.228932.13269563.4403386.36541902.4424835.21585671.0019894.38528595.0046546.82216479.0123538.09483476.0016698.09483476.0016698.18993053.0033129 1.16876447.0200186 1.75308289.0147904 2.17807912-.0385723.45429894-.0572869.92650915-.6110188 1.32698393-1.2957591.34289141.6108338.81859723 1.2057867 1.2995685 1.2820532.1510118.0244148.3353555.0322555.548787.0275887.1606725-.0035131.3307029-.0140241.5021961-.0293376.1276907-.0114022.2293359-.0228648.29003-.0307451.2258836-.0293282.373669-.251611.3133108-.4712481-.0130351-.0474332-.0339838-.1345011-.0551094-.2441635-.0245945-.1276687-.0423383-.2523857-.0503381-.365988-.0050217-.0713101-.0059948-.1359317-.0027687-.1918983.0059157-.0980798.0077938-.1530073.0108033-.281125.0010795-.0448938.0010795-.0448938.0024606-.0845172.0054208-.1364475.0233824-.2649146.0815132-.544638.0250088-.1201275.1473169-.352189.3398902-.639435.0571394-.0852302.1195783-.1742239.1864664-.26609712.1272143-.17473362.2641361-.35131772.4011075-.52030772.082051-.10123129.145482-.17695689.1808122-.21807676.2967593-.42378347.612817-1.11823437.7291396-1.52536348.1117407-.39153936.202351-1.12501196.254373-1.81690429.029923-.39968605.0410555-.72381216.0410555-1.23011613.0000742-.09758414.0000742-.09758414.0002975-.17670236.0003569-.11115478.0003569-.11115478.000115-.20711835-.0008934-.15683883-.0055282-.31323355-.0207085-.69507578-.0313109-.81293139-.4771727-1.33911388-1.1344906-1.44058831-.559108-.08631314-1.0586051.08188477-1.2779293.31625977-.0755526.08073733.0036753-.2781823-.2159489-.62316278-.1644465-.25841586-.593184-.58905957-.9209287-.65355552-.335487-.06535532-.73539548-.05811715-1.1017193.00667481-.32093157.05742909-.68608434.33741751-.87176225.64688068-.12411885.20686477.03884667-.00592296-.09368743-.23401341-.18231052-.31422641-.60754287-.59486422-1.01411454-.67799709-.34643562-.07139428-.74182572-.04452925-1.09945614.0633873-.43336319.1291117-1.01795827.61460976-.94899189 1.15552627-.34375-.54091651-1.25026717-.691379-1.97906097-.42111797z" fill="#000" />
+        <path d="m7.31951013 1.62138197c.20710357.04234751.44724204.20083012.51632974.31990811.08404358.1446387.15562749.36413806.21048667.6366124.02933373.14569467.12179446 1.2125285.29383112 1.32370243.41279229.04533731.41279229.04533731.52658055-.12364345.03545705-.07383858.03545705-.07383858.04226523-.1029106.01416796-.06009544.02463332-.12677987.0351322-.21754028l.00854738-.07915386.00047673-.00942804.00327525-.03167185c.01085148-.11424313.04184125-.4312127.05388392-.53034902.03788792-.31189663.08766449-.52757784.13944093-.6138719.0713024-.11883734.31942298-.28274442.43149612-.30279961.2804398-.04960082.58940103-.05519288.82623993-.00905543.1084394.02134018.3709471.22378689.432331.32024744.1291079.20279957.2524316.84889766.3225486 1.4970065-.0102194.04624251-.0102194.04624251.1640069.28984194.5843296-.06677889.5843296-.06677889.5703629-.17490247.0159511-.03856429.0284824-.08294031.045969-.15118961.0423876-.16089067.0697594-.25204451.111066-.35549917.0288558-.07227096.0592914-.13391873.0904889-.18278042.1209187-.19031132.4335712-.319392.7077174-.27707028.2943447.04543991.4816904.26653537.4994912.72869815.0148821.37434892.0193146.5239164.0201469.6700184l-.0004247.37954865c0 .48831141-.0104951.79388164-.0389535 1.17400348-.0480918.63962116-.1348512 1.34192123-.227649 1.66708484-.0946325.33121345-.3766371.95084197-.6003915 1.27298482-.0161892.01580846-.0841508.09694273-.1710333.20413492-.1445842.17838247-.2892181.36491271-.4247891.5511244-.0723398.09936149-.1402862.19620479-.2030964.2898938-.2440054.36396314-.400553.66098894-.4512157.90434304-.0659304.3172546-.0893838.4850003-.0966379.6675968-.0017072.0490782-.0017072.0490782-.002845.096677-.0028064.119476-.004437.1671639-.0097087.2545848-.0052654.091322-.0038193.187354.00332.2887353.0103318.1467182.1058713.3478531.1058713.3478531s-.2321503-.0119819-.3742084-.0088758c-.1718098.0037567-.3147843-.0023244-.4138162-.0183342-.1440353-.0228411-.53014068-.5057331-.7278511-.8821737-.30227042-.5764228-1.03604858-.5484427-1.33684295-.0394061-.26854779.4591613-.65918083.9172326-.7740684.9317199-.37404082.0469647-.94643778.0520862-2.07160079.0328144-.09480875-.0016381-.46003446-.0128683-.64600494-.0157445-.18597048-.0028763.05008807-.1790283.02786486-.399297-.03726222-.36933-.15125405-.6704984-.38877094-.8705429-.12241569-.1043631-.26774964-.2393104-.56509654-.5215613-.33323493-.3163366-.44236499-.4185353-.57290215-.533275l-.80130455-.89071892c-.03955779-.05174211-.45812831-.5051399-.5872217-.6688539-.28069963-.35597842-.47062947-.71959073-.56844755-1.14820437-.18921973-.83150113-.1793328-1.21146622-.00855589-1.49112273.13743587-.2257023.43815377-.4195862.60596039-.45241793.17165981-.03465512.55153059-.01648617.62179422.02229321.09902279.05401056.13357243.07300285.16379074.09097645.03572494.02124891.05965747.03799198.08182912.05708809.03426437.02951139.07235014.07170412.12420211.14044502.03611591.04821025.07806642.1053997.1423779.19304882.06054643.0816627.09183576.12069421.13369221.1590035.28038907.25662728.68391532.03238058.65052057-.32606956-.00567036-.06086415-.02203766-.12694598-.05458621-.23708502-.04356824-.15021272.00433013-.05284275-.26002629-.56642281-.08720664-.16942124-.13955864-.28835362-.17428227-.4046158l-.03412852-.10219113c-.03838756-.11059767-.09558223-.26854489-.12612861-.35199347l-.02009957-.05467087.002.008-.05974804-.17751191c-.09232236-.28807194-.13413567-.51358087-.12645475-.72681781.01040781-.28751553.16037753-.54506871.58790983-.70400047.40142488-.1488616 1.07786076.00117106 1.20581167.27856864.04319814.09369738.08927466.21199471.13900415.35457792l.03930997.11680217c.05539717.16759437.13470873.41493582.13860471.42816881.02724222.08344874.0471839.13860719.06943813.18441246.00217869.06301886.00217869.06301886.35429398.23177937.41699479-.29154152.41699479-.29154152.38019201-.37525838.00571063-.08773482.00758408-.17356287.00965287-.37317647.00242546-.23402898.00423842-.33154773.00994479-.45966208.01316411-.29554918.0437926-.51142116.09291227-.63864415.09160418-.23801371.25279279-.40993649.4432431-.46667832.24458613-.07380253.51465245-.09215236.73323569-.04710649zm1.21356228 4.27672201c-.20710459.00095412-.37422255.16961903-.37326843.37672361l.016 3.473c.00095412.20710459.16961903.37422251.37672361.37326841.20710459-.0009541.37422255-.16961901.37326843-.37672359l-.016-3.473c-.00095412-.20710459-.16961903-.37422255-.37672361-.37326843zm2.03332759.00229602c-.2071068 0-.375.16789322-.375.375v3.459c0 .20710678.1678932.375.375.375s.375-.16789322.375-.375v-3.459c0-.20710678-.1678932-.375-.375-.375zm-4.01399856.02930704c-.20710289.00126946-.37396385.17018863-.3726944.37729152l.021 3.426c.00126946.20710289.17018863.37396384.37729152.37269444.20710289-.0012695.37396385-.17018867.3726944-.37729156l-.021-3.426c-.00126946-.20710289-.17018863-.37396385-.37729152-.3726944z" fill="#fff" />
+      </g>
+    </svg>
+</div>
+<script>
+// Grok Bot mini mode, v3: the scene as a pure function of time. render(t), t in seconds.
+'use strict'
+/* ---------- easing ---------- */
+function bez(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by
+  const X = s => ((ax * s + bx) * s + cx) * s, Y = s => ((ay * s + by) * s + cy) * s, dX = s => (3 * ax * s + 2 * bx) * s + cx
+  return p => { if (p <= 0) return 0; if (p >= 1) return 1; let s = p; for (let i = 0; i < 8; i++) { const d = dX(s); if (Math.abs(d) < 1e-6) break; s -= (X(s) - p) / d } s = Math.min(1, Math.max(0, s)); return Y(s) }
+}
+const TRAVEL = bez(0.45, 0, 0.1, 1), ARRIVE = bez(0.25, 0.8, 0.25, 1), INOUT = bez(0.42, 0, 0.58, 1), RELEASE = bez(0.22, 1, 0.36, 1), OUT = bez(0.4, 0, 1, 1)
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const seg = (t, a, b) => clamp((t - a) / (b - a))
+const lerp = (a, b, p) => a + (b - a) * p
+const lerpP = (A, B, p) => ({ x: lerp(A.x, B.x, p), y: lerp(A.y, B.y, p) })
+
+/* ---------- bots ---------- */
+const EYES = (x1, x2, y, w = 3.2, h = 7) => `<g class="eyes"><rect x="${x1}" y="${y}" width="${w}" height="${h}" rx="${w / 2}"/><rect x="${x2}" y="${y}" width="${w}" height="${h}" rx="${w / 2}"/></g>`
+const BOTS = [
+  { id: 'research', name: 'Shopping', color: '#3e82f4', line: 'Opalescent nail polishes…',
+    svg: c => `<g class="body"><circle cx="20" cy="20.5" r="13" fill="${c}"/>${EYES(15.2, 21.4, 16.6)}</g>` },
+  { id: 'inbox', name: 'Inbox', color: '#f2b52c', line: 'Benji shared motion notes',
+    svg: c => `<g class="body"><g transform="rotate(-12 20 20)"><rect x="6.5" y="7.5" width="27" height="25" rx="9" fill="${c}"/>${EYES(14.6, 20.6, 16.8)}</g></g>` },
+  { id: 'design', name: 'Design', color: '#e74897', line: 'Two 3D print mockups are ready',
+    svg: c => `<g class="body"><path d="M20 32.5C13.5 28 6.2 23.3 6.2 15.6 6.2 11 9.6 7.6 13.8 7.6c2.7 0 4.8 1.3 6.2 3.4 1.4-2.1 3.5-3.4 6.2-3.4 4.2 0 7.6 3.4 7.6 8 0 7.7-7.3 12.4-13.8 16.9Z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>${EYES(14.4, 21.6, 15, 3.4, 7.6)}</g>` },
+  { id: 'support', name: 'Concierge', color: '#ee7a2f', line: 'Can you confirm a table at Union Larder wine bar in Russian Hill for 7:30?',
+    svg: c => { let p = ''; for (let k = 0; k < 5; k++) { const a = (-90 + k * 72 - 8) * Math.PI / 180; p += `<circle cx="${(20 + 7.4 * Math.cos(a)).toFixed(2)}" cy="${(20.6 + 7.4 * Math.sin(a)).toFixed(2)}" r="6.6" fill="${c}"/>` } return `<g class="body">${p}<circle cx="20" cy="20.6" r="8.4" fill="${c}"/>${EYES(15.6, 21.2, 17)}</g>` } },
+  { id: 'calendar', name: 'Calendar', color: '#2fb867', line: 'Cherish the day: 3 PM moved to 3:30',
+    svg: c => `<g class="body"><g transform="rotate(-14 20 20)"><rect x="5" y="10.5" width="30" height="19" rx="9.5" fill="${c}"/>${EYES(15.6, 21.6, 16.6, 3.1, 6.6)}</g></g>` },
+  { id: 'writer', name: 'Movies', color: '#17b1a5', line: 'Top thriller movies on Letterboxd',
+    svg: c => `<g class="body"><g transform="translate(20.6 20.4) scale(.88) translate(-20.6 -20.4)"><path d="M15.4 9.6 9 30 32.6 26.6Z" fill="${c}" stroke="${c}" stroke-width="7" stroke-linejoin="round"/><g transform="rotate(-18 22 18)">${EYES(18.6, 24, 15.4, 3.1, 6.8)}</g></g></g>` },
+]
+const avatar = b => `<svg class="av" data-bot="${b.id}" viewBox="5 5 30 30" aria-label="${b.name}">${b.svg(b.color)}</svg>`
+
+/* ---------- timeline (seconds) ---------- */
+const T = {
+  leaveApp: 0.7, atBrowser: 1.5, clickBrowser: 1.62,
+  panelIn: 1.95,
+  designDone: 3.7, supportNeeds: 4.7,
+  toHandle: 5.25, atHandle: 6.05, grab: 6.3, dragStart: 6.45, dragEnd: 7.85, release: 7.95,
+  snap: 8.0, snapDur: 0.5, stagger: 0.05,
+  toSupport: 9.05, atSupport: 9.7, toDesign: 10.75, atDesign: 11.1, clickDesign: 11.6,
+  back: 11.72, end: 14.2,
+}
+// Who is working when: [from, to). Working bots bob, tilt, read and blink; idle bots are still.
+const WORK = { research: [[0, 99]], writer: [[0, 99]], design: [[0, T.designDone]], support: [[0, T.supportNeeds]], inbox: [], calendar: [] }
+
+/* ---------- avatar motion, the Grok Bot way ---------- */
+function amp(id, t) { // 0 = still, 1 = fully working; eases in and out over 0.35s
+  let a = 0
+  for (const [f, to] of WORK[id]) a = Math.max(a, Math.min(seg(t, f - 0.35, f), 1 - seg(t, to, to + 0.35)))
+  return INOUT(a)
+}
+const PH = { research: 0, writer: 0.37, design: 0.71, support: 0.18, inbox: 0.5, calendar: 0.9 }
+function pose(id, t) {
+  const a = amp(id, t), ph = PH[id], tau = Math.PI * 2
+  let y = 0, r = 0, ex = 0, ey = 0, blink = 1, sx = 1
+  if (id === 'writer') { // a little dance: a bounce on the beat and a side-to-side sway
+    const beat = (t + ph) / 0.62
+    y = -3.6 * Math.abs(Math.sin(Math.PI * beat)); r = 11 * Math.sin(Math.PI * beat); sx = 1 + 0.05 * Math.cos(tau * beat)
+    ex = 0.6 * Math.sin(Math.PI * beat)
+  } else { // reading: head tilts along the line, eyes sweep left to right and flick back
+    const line = ((t + ph * 1.3) % 1.25) / 1.25
+    const sweep = line < 0.78 ? INOUT(line / 0.78) : 1 - INOUT((line - 0.78) / 0.22)
+    ex = lerp(-2.4, 2.4, sweep); ey = line < 0.78 ? 0.4 : 1.4
+    r = lerp(-9, 9, sweep); y = -2.6 * (0.5 - 0.5 * Math.cos(tau * (t + ph) / 0.625))
+  }
+  y *= a; r *= a; ex *= a; ey *= a; sx = lerp(1, sx, a)
+  // blinks: working bots every ~3s, idle bots once in a long while
+  const period = a > 0.5 ? 3.1 : 6.5, bt = ((t + ph * 2.7) % period)
+  if (bt < 0.14) blink = 1 - 0.85 * Math.sin(Math.PI * bt / 0.14)
+  return { y, r, ex, ey, blink, sx }
+}
+function applyPose(svg, p) {
+  svg.querySelector('.body').style.transform = `translateY(${p.y.toFixed(2)}px) rotate(${p.r.toFixed(2)}deg) scaleX(${p.sx.toFixed(3)})`
+  const eyes = svg.querySelector('.eyes'); eyes.style.transform = `translate(${p.ex.toFixed(2)}px, ${p.ey.toFixed(2)}px)`
+  eyes.querySelectorAll('rect').forEach(r => r.style.transform = `scaleY(${p.blink.toFixed(3)})`)
+}
+
+/* ---------- panel geometry ---------- */
+const PAD = 6, HZONE = 16, CELL = 44, GAP = 2, LONG = PAD + HZONE + 6 * CELL + 5 * GAP + PAD // 302
+const V = { x: 1440 - 24 - 56, y: 300, w: 56, h: LONG }        // docked right
+const H = { x: (1440 - LONG) / 2, y: 900 - 24 - 56, w: LONG, h: 56 } // docked bottom
+const slotV = i => ({ x: 28, y: PAD + HZONE + CELL / 2 + i * (CELL + GAP) })
+const slotH = i => ({ x: PAD + HZONE + CELL / 2 + i * (CELL + GAP), y: 28 })
+const HANDLE_V = { x: 28, y: PAD + 7 }, HANDLE_H = { x: PAD + 7, y: 28 }
+const GRAB = { x: V.x + HANDLE_V.x, y: V.y + HANDLE_V.y }        // where the hand takes the handle
+const DROP = { x: 930, y: 540 }                                   // where it lets go
+const dragRect = p => ({ x: lerp(V.x, DROP.x - HANDLE_V.x, p), y: lerp(V.y, DROP.y - HANDLE_V.y, p), w: 56, h: LONG })
+
+/* ---------- cursor path ---------- */
+const REST0 = { x: 760, y: 610 }, BROWSER = { x: 1262, y: 452 }
+function cellAbsH(i) { const s = slotH(i); return { x: H.x + s.x, y: H.y + s.y } }
+const aimH = i => { const c = cellAbsH(i); return { x: c.x + 7, y: c.y + 8 } } // ~66% across, ~68% down: never over the badge or the face
+function arc(A, B, p) { // a shallow arc, as a hand moves
+  const q = lerpP(A, B, p), dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), k = Math.sin(Math.PI * p) * Math.min(28, d * 0.07)
+  return { x: q.x - dy / (d || 1) * k, y: q.y + dx / (d || 1) * k }
+}
+function cursorAt(t) {
+  let at = REST0, kind = 'pointer', press = 0
+  if (t >= T.leaveApp) at = arc(REST0, BROWSER, TRAVEL(seg(t, T.leaveApp, T.atBrowser)))
+  if (t >= T.toHandle) at = arc(BROWSER, GRAB, TRAVEL(seg(t, T.toHandle, T.atHandle)))
+  if (t >= T.atHandle - 0.08) kind = 'open'
+  if (t >= T.grab) kind = 'grab'
+  if (t >= T.dragStart) at = lerpP(GRAB, DROP, TRAVEL(seg(t, T.dragStart, T.dragEnd)))
+  if (t >= T.release) kind = 'open'
+  if (t >= T.release + 0.18) kind = "pointer"
+  if (t >= T.toSupport) at = arc(DROP, aimH(3), TRAVEL(seg(t, T.toSupport, T.atSupport)))
+  if (t >= T.toDesign) at = arc(aimH(3), aimH(2), TRAVEL(seg(t, T.toDesign, T.atDesign)))
+  for (const c of [T.clickBrowser, T.clickDesign]) {
+    if (t >= c && t < c + 0.08) press = OUT(seg(t, c, c + 0.08))
+    else if (t >= c + 0.08 && t < c + 0.34) press = 1 - RELEASE(seg(t, c + 0.08, c + 0.34))
+  }
+  if (t >= T.grab && t < T.release) press = Math.min(1, seg(t, T.grab, T.grab + 0.08))
+  if (t >= T.release && t < T.release + 0.26) press = 1 - RELEASE(seg(t, T.release, T.release + 0.26))
+  return { at, kind, press }
+}
+
+/* ---------- build ---------- */
+const $ = id => document.getElementById(id)
+const fp = $('fp'), cellsEl = $('cells'), handle = $('handle'), tip = $('tip'), app = $('app'), browser = $('browser')
+const cells = BOTS.map(b => { const c = document.createElement('div'); c.className = 'cell'; c.innerHTML = avatar(b) + `<span class="badge"></span>`; cellsEl.appendChild(c); return c })
+const PREV = { research: 'Opalescent nail polishes…', inbox: 'Benji shared motion notes', design: 'Two 3D print mockups ready', support: 'Confirm Union Larder wine bar at 7:30?', calendar: 'Cherish the day: 3:30 PM', writer: 'Top thriller movies on Letterboxd' }
+const ICON = inner => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`
+const I_LOCK = ICON('<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>')
+const I_PLUS = ICON('<path d="M5 12h14"/><path d="M12 5v14"/>')
+const I_MIC = ICON('<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>')
+const I_WAVE = ICON('<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>')
+const I_UP = ICON('<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>')
+const OPTS = `<div class="opts"><div class="optw"><div class="opt"><div class="c1"></div><div class="c2"><span class="b" style="width:60%"></span><span class="b" style="width:82%"></span><span class="b" style="width:45%"></span><div class="blk"></div></div></div><div class="cap">lantern_pleated.stl</div></div><div class="optw"><div class="opt alt"><div class="c1"></div><div class="c2"><div></div><div></div></div></div><div class="cap">lantern_ribbed.stl</div></div></div>`
+const THREADS = {
+  research: `<div class="stamp">Today 3:31 PM</div><div class="me" style="background:#3e82f4">Find me a few opalescent nail polishes</div><div class="them">On it. I'm comparing 12 shades now, from milky pearl to a sheer iridescent topcoat, and checking prices.</div>`,
+  design: `<div class="stamp">Today 3:38 PM</div><div class="me" style="background:#d6337f">Mock up the washi lantern lamp from the doc</div><div class="newdiv">NEW</div><div class="them">Two mockups are ready. The first has a pleated shade, the second a ribbed shade. Both print in translucent PLA.</div>${OPTS}`,
+}
+let openId = null
+function openChat(id, draft = '') {
+  const key = id + '|' + draft; if (openId === key) return; openId = key
+  const b = BOTS.find(x => x.id === id)
+  $('sb').innerHTML = BOTS.map(x => `<div class="sbrow${x.id === id ? ' on' : ''}">${avatar(x)}<div class="tx"><div class="nm">${x.name}</div><div class="pv">${PREV[x.id]}</div></div></div>`).join('')
+  $('chead').innerHTML = `<div class="hpill">${avatar(b)}<span class="nm">${b.name}</span></div><div class="priv">${I_LOCK}Private</div>`
+  // empty: a voice button in the bot's color; with text: an up-arrow send button
+  $('composer').innerHTML = `<span class="plus">${I_PLUS}</span><span class="ph"${draft ? ' style="color:#ececec"' : ''}>${draft || 'Message ' + b.name}</span>${I_MIC.replace('class="ic"', 'class="ic mic"')}<span class="go" style="background:${b.color}">${draft ? I_UP : I_WAVE}</span>`
+  $('thread').innerHTML = THREADS[id]
+}
+app.style.zIndex = 5
+
+/* ---------- render ---------- */
+const HOT = { pointer: { x: 7.5, y: 5.25 }, open: { x: 11.7, y: 10.4 }, grab: { x: 12, y: 12 } }
+const CUR_SCALE = 1.4
+function render(t) {
+  // which window is in front: the app fades back (it is now behind the browser) and returns on the click
+  const appOut = OUT(seg(t, T.clickBrowser + 0.04, T.clickBrowser + 0.26))
+  const appBack = ARRIVE(seg(t, T.back, T.back + 0.45))
+  const appVis = t < T.back ? 1 - appOut : appBack
+  app.style.opacity = appVis.toFixed(3)
+  app.style.transform = `scale(${t < T.back ? lerp(1, 0.985, appOut) : lerp(0.985, 1, appBack)})`
+  const appFront = appVis > 0.5
+  browser.classList.toggle('dim', appFront); app.classList.toggle('dim', !appFront)
+  $('appname').textContent = appFront ? 'Grok Bot' : 'Browser'
+  openChat(t < T.back ? 'research' : 'design')
+  document.querySelectorAll('#app .av').forEach(svg => applyPose(svg, pose(svg.dataset.bot, t)))
+
+  // ---- the panel ----
+  const inP = seg(t, T.panelIn, T.panelIn + 0.85), outP = seg(t, T.clickDesign + 0.1, T.clickDesign + 0.32)
+  const panelVis = t < T.clickDesign ? ARRIVE(inP) : 1 - OUT(outP)
+  fp.style.opacity = panelVis.toFixed(3); fp.style.display = panelVis <= 0.001 ? 'none' : 'block'
+
+  // frame: docked right, carried (rigid), then snapped and reshaped into the bottom row
+  let R = V, lift = 0, tilt = 0
+  const dragP = TRAVEL(seg(t, T.dragStart, T.dragEnd))
+  if (t >= T.grab) { lift = ARRIVE(seg(t, T.grab, T.grab + 0.25)); tilt = 1.5 * INOUT(seg(t, T.dragStart, T.dragStart + 0.4)) }
+  if (t >= T.dragStart) R = dragRect(dragP)
+  // the snap: avatars leave in reading order, the dark shape reshapes column to row on the
+  // travel curve (content on its own layer, the way an island morphs), avatars land in reading order
+  const snapP = TRAVEL(seg(t, T.snap + 0.06, T.snap + 0.06 + T.snapDur))
+  if (t >= T.snap) {
+    const D = dragRect(1)
+    R = { x: lerp(D.x, H.x, snapP), y: lerp(D.y, H.y, snapP), w: lerp(D.w, H.w, snapP), h: lerp(D.h, H.h, snapP) }
+    lift = 1 - ARRIVE(seg(t, T.snap, T.snap + 0.5)); tilt = 1.5 * (1 - INOUT(seg(t, T.release - 0.1, T.release + 0.25)))
+  }
+  const scaleIn = t < T.clickDesign ? lerp(0.94, 1, ARRIVE(inP)) : lerp(1, 0.96, OUT(outP))
+  fp.style.left = R.x + 'px'; fp.style.top = R.y + 'px'; fp.style.width = R.w + 'px'; fp.style.height = R.h + 'px'
+  const origin = t >= T.snap ? '50% 50%' : (t >= T.grab ? `${HANDLE_V.x}px ${HANDLE_V.y}px` : '100% 50%')
+  fp.style.transformOrigin = origin
+  fp.style.transform = `scale(${(scaleIn * (1 + 0.03 * lift)).toFixed(4)}) rotate(${tilt.toFixed(2)}deg) translateX(${t < T.clickDesign ? lerp(10, 0, ARRIVE(inP)).toFixed(2) : 0}px)`
+  fp.querySelector('.surf').style.boxShadow = `0 0 0 1px rgba(255,255,255,.09) inset, 0 0 0 .5px rgba(0,0,0,.6), 0 ${10 + 14 * lift}px ${28 + 22 * lift}px -6px rgba(0,0,0,${.42 + .06 * lift}), 0 ${3 + 4 * lift}px ${8 + 6 * lift}px -2px rgba(0,0,0,.28)`
+
+  // the handle sits at the column's top, then at the row's left end; it fades across the morph
+  const hOut = OUT(seg(t, T.snap, T.snap + 0.14)), hIn = ARRIVE(seg(t, T.snap + 0.28, T.snap + 0.6))
+  const rowNow = t >= T.snap + 0.25
+  const hpos = rowNow ? HANDLE_H : HANDLE_V
+  handle.style.left = hpos.x + 'px'; handle.style.top = (rowNow ? R.h / 2 : hpos.y) + 'px'
+  handle.style.transform = `rotate(${rowNow ? 90 : 0}deg)`
+  handle.style.opacity = t < T.snap ? 1 : (rowNow ? hIn : 1 - hOut)
+  const hotHandle = t >= T.atHandle - 0.08 && t < T.release + 0.3
+  handle.style.background = hotHandle ? '#8a8a8a' : '#4d4d4d'
+
+  // avatars: arrive in reading order, glide to their new slots in reading order on the snap
+  BOTS.forEach((b, i) => {
+    const c = cells[i]
+    const rowNow = t >= T.snap + 0.25
+    const slot = rowNow ? slotH(i) : slotV(i)
+    c.style.left = (rowNow ? slot.x : R.w / 2) + 'px'; c.style.top = (rowNow ? R.h / 2 : slot.y) + 'px'
+    const lo = OUT(seg(t, T.snap + i * 0.025, T.snap + i * 0.025 + 0.12))          // leave
+    const la = ARRIVE(seg(t, T.snap + 0.3 + i * T.stagger, T.snap + 0.3 + i * T.stagger + 0.45)) // land
+    const snapVis = t < T.snap ? 1 : (rowNow ? la : 1 - lo), snapScale = t < T.snap ? 1 : (rowNow ? lerp(0.7, 1, la) : lerp(1, 0.7, lo))
+    const snapDX = rowNow && t >= T.snap ? lerp(-6, 0, la) : 0
+    const ap = ARRIVE(seg(t, T.panelIn + 0.1 + i * 0.06, T.panelIn + 0.6 + i * 0.06))
+    c.style.opacity = (t < T.clickDesign ? ap : 1) * snapVis
+    const svg = c.querySelector('.av')
+    applyPose(svg, pose(b.id, t))
+    let press = 1
+    if (b.id === 'design' && t >= T.clickDesign && t < T.clickDesign + 0.3) press = t < T.clickDesign + 0.08 ? lerp(1, 0.92, seg(t, T.clickDesign, T.clickDesign + 0.08)) : lerp(0.92, 1, RELEASE(seg(t, T.clickDesign + 0.08, T.clickDesign + 0.3)))
+    svg.style.transform = `translate(${snapDX.toFixed(2)}px, ${lerp(5, 0, ap).toFixed(2)}px) scale(${(snapScale * press).toFixed(3)})`
+    // badges: scale in from 0.6 and fade, no overshoot
+    const badge = c.querySelector('.badge')
+    let bp = 0
+    if (b.id === 'design') { badge.className = 'badge ready'; bp = seg(t, T.designDone + 0.15, T.designDone + 0.5) }
+    if (b.id === 'support') { badge.className = 'badge needs'; bp = seg(t, T.supportNeeds + 0.15, T.supportNeeds + 0.5) }
+    badge.style.opacity = ARRIVE(bp); badge.style.transform = `scale(${lerp(0.6, 1, ARRIVE(bp))})`
+    // hover fill, as quick as the real product (150ms)
+    const hovered = (b.id === 'support' && t >= T.atSupport - 0.05 && t < T.toDesign + 0.12) || (b.id === 'design' && t >= T.atDesign - 0.05)
+    const hEnter = b.id === 'support' ? T.atSupport - 0.05 : T.atDesign - 0.05, hLeave = b.id === 'support' ? T.toDesign + 0.12 : 99
+    const hv2 = hovered ? INOUT(seg(t, hEnter, hEnter + 0.15)) : (t >= hLeave ? 1 - INOUT(seg(t, hLeave, hLeave + 0.15)) : 0)
+    c.style.background = `rgba(255,255,255,${(0.085 * hv2).toFixed(3)})`
+    badge.style.boxShadow = `0 0 0 2.5px ${hv2 > 0.5 ? '#232323' : '#0e0e0e'}`
+  })
+
+  // tooltip: one name and the latest line, above the hovered avatar, a 4px rise and a 150ms fade
+  let tipFor = null, tv = 0
+  if (t >= T.atSupport && t < T.toDesign + 0.1) { tipFor = 'support'; tv = Math.min(INOUT(seg(t, T.atSupport, T.atSupport + 0.15)), 1 - INOUT(seg(t, T.toDesign - 0.02, T.toDesign + 0.1))) }
+  if (t >= T.atDesign) { tipFor = 'design'; tv = INOUT(seg(t, T.atDesign, T.atDesign + 0.15)) * (t >= T.clickDesign + 0.1 ? 1 - OUT(outP) : 1) }
+  tip.style.display = tipFor && tv > 0.001 ? 'block' : 'none'
+  if (tipFor) {
+    const b = BOTS.find(x => x.id === tipFor), i = BOTS.indexOf(b), c = cellAbsH(i)
+    tip.querySelector('.tn').textContent = b.name; tip.querySelector('.l').textContent = b.line
+    tip.querySelector('.n i').style.background = b.id === 'support' ? 'var(--needs)' : 'var(--ready)'
+    const th = tip.offsetHeight
+    tip.style.left = (c.x - 22) + 'px'; tip.style.top = (H.y - 8 - th + lerp(4, 0, tv)) + 'px'; tip.style.opacity = tv.toFixed(3)
+  }
+
+  // cursor
+  const k = cursorAt(t)
+  for (const n of ['pointer', 'open', 'grab']) $('cur-' + n).style.display = n === k.kind ? 'block' : 'none'
+  const el = $('cur-' + k.kind), hs = HOT[k.kind], s = CUR_SCALE * (1 - 0.1 * k.press)
+  el.style.transformOrigin = `${hs.x}px ${hs.y}px`
+  el.style.transform = `translate(${(k.at.x - hs.x).toFixed(2)}px, ${(k.at.y - hs.y).toFixed(2)}px) scale(${s.toFixed(3)})`
+}
+window.render = render; window.DURATION = T.end
+window.openChat = openChat
+const m = location.hash.match(/t=([\d.]+)/)
+if (m) { render(+m[1]) } else {
+  // Plays the demo on a loop. Add #t=5.6 to the URL to freeze on one moment.
+  let start = performance.now()
+  const tick = now => { let t = (now - start) / 1000; if (t > T.end + 1) { start = now; t = 0 } render(Math.min(t, T.end)); requestAnimationFrame(tick) }
+  requestAnimationFrame(tick)
+}
+
+</script>
+</body>
+</html>
