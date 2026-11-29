@@ -259,18 +259,74 @@
   .cr-page .page { height: 100%; }
   #griphit { position: absolute; }
 
+  /* ================= nit pass: measured from the real app and Mac (2x references) ================= */
+  /* menu bar (ref-menubar.png, ref-corner.png): 33pt, a blurred, tinted material over the wallpaper
+     (the reference reads #3f79b0 across its width while the sky beneath varies); system font,
+     menus 13px regular, app name 13.25px weight 590, clock 13px; item ink gaps 22.5pt */
+  .mb { padding: 0; background: rgba(0,57,106,.15); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); text-shadow: none; font-size: 13px; }
+  .mb .apple { position: absolute; left: 20px; top: -0.5px; height: 33px; line-height: 32px; font-size: 21px; width: auto; margin: 0; }
+  .mb .menus { position: absolute; left: 53.5px; top: -0.25px; height: 33px; display: flex; align-items: center; gap: 21.4px; font-size: 13px; }
+  .mb .menus b { font-weight: 590; font-size: 13.25px; }
+  .mb .si { position: absolute; top: 16.25px; transform: translate(-50%, -50%); display: block; }
+  .mb .clock { position: absolute; right: 16.9px; top: -0.5px; height: 33px; line-height: 33px; font-size: 13.1px; margin: 0; white-space: pre; }
+  .mb .st { display: none; }
+
+  /* windows: Tahoe corner radius 16.5pt (fit to ref-corner.png). Each window casts its own shadow
+     sized to its own bounds: a tight ambient layer plus two layers fitted to ref-shadow.png, and
+     a 1px edge stroke. Shadows sit with their window, below the Dock and the menu bar. */
+  .cr { border-radius: 16.5px; box-shadow: 0 0 0 1px rgba(0,0,0,.22), 0 0 8px rgba(0,0,0,.8), 0 14px 12px rgba(0,0,0,.6), 0 15px 32px rgba(0,0,0,.9); }
+  .appwin { border-radius: 16.5px; box-shadow: 0 0 0 1px rgba(255,255,255,.09) inset, 0 0 0 1px rgba(0,0,0,.55), 0 0 8px rgba(0,0,0,.8), 0 14px 12px rgba(0,0,0,.6), 0 15px 32px rgba(0,0,0,.9); }
+  /* z-order, bottom to top: wallpaper, windows (+ shadows), Dock, menu bar, bot bar, cursor */
+  .fp { z-index: 35; } .tip { z-index: 36; } .cur { z-index: 50; }
+
+  /* the scene fills the whole viewport (sized by fit()); no bands */
+  html, body { width: 100vw; height: 100vh; background: #2a6fb0; }
+
+  /* sidebar type (ref-sidebar.png): fitted to measured ink widths, cap/x-heights and stem widths */
+  .pname { font-family: -apple-system, system-ui, sans-serif; font-size: 12.25px; font-weight: 400; color: #f5f5f5; }
+  .sbrow .nm { font-family: -apple-system, system-ui, sans-serif; font-size: 14px; font-weight: 500; line-height: 18px; color: #f5f5f5; }
+  .sbrow .pv { font-family: -apple-system, system-ui, sans-serif; font-size: 13.25px; font-weight: 400; line-height: 17px; color: #acacac; }
+  .an { font-family: -apple-system, system-ui, sans-serif; font-size: 12.75px; font-weight: 500; color: #a6a6a6; }
+
+  /* one button style for the sidebar (search, +, footer): 36pt circles, #1f1f1f with a 1px
+     #2c2c2c ring, 13-14.5pt icons (ink) in #e0e0e0 at a 1.3pt stroke, 10pt apart */
+  .rb, .sq { width: 36px; height: 36px; border-radius: 50%; background: #1f1f1f; box-shadow: inset 0 0 0 1px #2c2c2c; color: #e0e0e0; display: grid; place-items: center; }
+  /* icon boxes sized so the drawn ink matches the measured ink (13.5 / 13 / 14.5pt) at a 1.3pt stroke */
+  .rb .ic { width: 16.2px; height: 16.2px; stroke-width: 1.93; }          /* search */
+  .sb-top .rb:last-child .ic { width: 20.7px; height: 20.7px; stroke-width: 1.5; } /* plus */
+  .sq .ic { width: 18.5px; height: 18.5px; stroke-width: 1.69; }          /* grid */
+  .sb-top { gap: 10px; }
+  /* rows: 52pt tall on a 58.5pt pitch, highlight inset 12pt, avatar 33pt inset 9.5pt, 12.5pt to text */
+  .rows { padding: 0 12px; gap: 6.5px; }
+  .sbrow { padding: 0 9.5px; gap: 12.5px; }
+  .sbrow .av { width: 33px; height: 33px; }
+
+  /* chat column (ref-chat.png, 2x; layout only, colours stay dark): the column spans the pane with
+     16.5pt gutters; user bubbles sit on its right edge, bot bubbles on its left; bubbles up to
+     559.5pt wide; the composer is as wide as the column */
+  .thread { width: auto; margin: 0 16.5px; }
+  .me, .them { max-width: 559.5px; }
+  .composer { width: auto; margin: 0 16.5px 16px; }
+
+  /* main bot star badge: 16pt, P3 #e9993a, 2.5pt cut-out ring, 8pt star, centred 6 / 5pt in from
+     the avatar's bottom-right */
+  .pbadge { right: -2px; bottom: -3px; width: 16px; height: 16px; background: color(display-p3 0.914 0.600 0.227); box-shadow: 0 0 0 2.5px #141414; }
+  .pbadge svg { width: 16.3px; height: 16.3px; }
+
+
 </style>
 </head>
 <body>
 <div class="desk" id="desk">
 <div class="mb" id="mb"><span class="apple">&#xF8FF;</span><span class="menus" id="menus"></span>
-  <span class="st">
-    <svg width="27" height="13" viewBox="0 0 27 13" aria-label="Battery"><rect x=".75" y=".75" width="22.5" height="11.5" rx="3.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><rect x="2.4" y="2.4" width="15.6" height="8.2" rx="2"/><path d="M24.6 4.6v3.8c.9-.3 1.5-1.1 1.5-1.9s-.6-1.6-1.5-1.9Z" fill-opacity=".55"/></svg>
-    <svg width="17" height="13" viewBox="0 0 17 13" aria-label="Wi-Fi"><path d="M8.5 2.6c2.6 0 5 1 6.8 2.7.3.3.7.3 1 0l.5-.5c.3-.3.3-.7 0-1C14.6 1.7 11.7.5 8.5.5S2.4 1.7.2 3.8c-.3.3-.3.7 0 1l.5.5c.3.3.7.3 1 0C3.5 3.6 5.9 2.6 8.5 2.6Zm0 3.6c1.6 0 3.1.6 4.3 1.6.3.3.7.3 1 0l.5-.5c.3-.3.3-.8 0-1-1.5-1.4-3.6-2.2-5.8-2.2S4.2 4.9 2.7 6.3c-.3.3-.3.7 0 1l.5.5c.3.3.7.3 1 0 1.2-1 2.7-1.6 4.3-1.6Zm2.6 3.2c.3-.3.3-.8 0-1.1-.7-.6-1.6-.9-2.6-.9s-1.9.3-2.6.9c-.3.3-.3.8 0 1.1l2.1 2.1c.3.3.7.3 1 0Z"/></svg>
-    <svg width="15" height="15" viewBox="0 0 15 15" aria-label="Spotlight"><path d="M6.3 1a5.3 5.3 0 0 1 4.2 8.5l3.3 3.3a.8.8 0 0 1-1.1 1.1l-3.3-3.3A5.3 5.3 0 1 1 6.3 1Zm0 1.5a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/></svg>
-    <svg width="17" height="15" viewBox="0 0 17 15" aria-label="Control Center"><rect x=".6" y="1.1" width="15.8" height="5.4" rx="2.7" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="13.7" cy="3.8" r="1.6"/><rect x=".6" y="8.5" width="15.8" height="5.4" rx="2.7" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="3.3" cy="11.2" r="1.6"/></svg>
-    <span class="clock" id="clock"></span>
-  </span>
+  <!-- status items, measured from assets/ref-menubar.png (centres, in points from the right edge) -->
+  <svg class="si" style="left:calc(100% - 359.25px)" width="16" height="16" viewBox="0 0 16 16" aria-label="Claude"><g stroke="#fff" stroke-width="1.05" stroke-linecap="round"><path d="M10.18 8.29L15.54 8.99M9.75 9.34L13.24 12.01M8.84 10.03L10.91 15.02M7.71 10.18L7.14 14.54M6.66 9.75L3.38 14.03M5.97 8.84L1.90 10.53M5.82 7.71L0.46 7.01M6.25 6.66L2.76 3.99M7.16 5.97L5.09 0.98M8.29 5.82L8.86 1.46M9.34 6.25L12.62 1.97M10.03 7.16L14.10 5.47"/></g></svg>
+  <svg class="si" style="left:calc(100% - 323.25px)" width="14" height="14" viewBox="0 0 14 14" aria-label="Now Playing"><circle cx="7" cy="7" r="6.3" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M5.5 4.4v5.2c0 .4.4.6.7.4l4-2.6c.3-.2.3-.6 0-.8l-4-2.6c-.3-.2-.7 0-.7.4Z" fill="#fff"/></svg>
+  <svg class="si" style="left:calc(100% - 287.25px)" width="17" height="12" viewBox="0 0 17 12" aria-label="Wi-Fi"><g fill="none" stroke="#fff" stroke-width="1.55" stroke-linecap="round"><path d="M1.2 4.1a10.6 10.6 0 0 1 14.6 0"/><path d="M3.8 6.8a6.8 6.8 0 0 1 9.4 0"/></g><path d="M6.1 9.3a3.4 3.4 0 0 1 4.8 0l-2.4 2.4Z" fill="#fff"/></svg>
+  <svg class="si" style="left:calc(100% - 247.50px)" width="26" height="12" viewBox="0 0 26 12" aria-label="Battery"><rect x=".6" y=".6" width="22.4" height="10.8" rx="3.2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/><rect x="2.2" y="2.2" width="10" height="7.6" rx="1.8" fill="#fff"/><path d="M24.3 4.1v3.8c.8-.2 1.3-1 1.3-1.9s-.5-1.7-1.3-1.9Z" fill="#fff" fill-opacity=".5"/></svg>
+  <svg class="si" style="left:calc(100% - 210.50px)" width="13" height="13" viewBox="0 0 13 13" aria-label="Spotlight"><circle cx="5.4" cy="5.4" r="4.5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="m8.7 8.7 3.6 3.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+  <svg class="si" style="left:calc(100% - 173.70px)" width="13" height="13" viewBox="0 0 13 13" aria-label="Control Center"><rect x=".6" y=".6" width="11.8" height="5.2" rx="2.6" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="3.2" cy="3.2" r="1.8" fill="#fff"/><rect x="0" y="7.2" width="13" height="5.8" rx="2.9" fill="#fff"/><circle cx="10.1" cy="10.1" r="1.6" fill="#000" fill-opacity=".55"/></svg>
+  <span class="clock" id="clock"></span>
 </div>
 
   <div class="cr" id="browser">
@@ -502,26 +558,29 @@ function openChat(id, draft = '') {
    edges, and every frame clamped inside the visible desktop. No CSS transitions. */
 
 const NEVER = 1e9
+const EASE_OUT = bez(0, 0, 0.58, 1) // CSS ease-out
 const D = {
   appOut: [0.04, 0.26],                                             // OUT
   appBack: [T.back - T.clickDesign, T.back - T.clickDesign + 0.45], // ARRIVE
   panelIn: T.panelIn - T.clickBrowser, panelInDur: 0.85,            // ARRIVE
-  panelOut: [0.1, 0.32],                                            // OUT
+  panelOut: [0, 0.12],                                              // ease-out, as quick as the app switch
   ready: T.designDone - T.clickBrowser,                             // 2.08s after you click away
   needs: T.supportNeeds - T.clickBrowser,                           // 3.08s
 }
 
 /* ---------- the visible desktop: below the menu bar, above the Dock ---------- */
 const MENU_H = 33, DOCK_H = 86, DOCK_GAP = 5
-const VIS = { x0: 0, y0: MENU_H, x1: 1440, y1: 900 - DOCK_GAP - DOCK_H } // y1 = 809
+const VIS = { x0: 0, y0: MENU_H, x1: 1440, y1: 900 - DOCK_GAP - DOCK_H } // at 1440 x 900: y1 = 809; fit() keeps it current
 const M = 24 // demo.html's margin from the screen edge (right and bottom docks), used on all four
-const midY = (VIS.y0 + VIS.y1) / 2
-const ZONE = {
-  right: { x: VIS.x1 - M - 56, y: midY - LONG / 2, w: 56, h: LONG },
-  left: { x: VIS.x0 + M, y: midY - LONG / 2, w: 56, h: LONG },
-  bottom: { x: (1440 - LONG) / 2, y: VIS.y1 - M - 56, w: LONG, h: 56 },
-  top: { x: (1440 - LONG) / 2, y: VIS.y0 + M, w: LONG, h: 56 },
+const ZONE = { right: {}, left: {}, bottom: {}, top: {} }
+function layoutZones() {
+  const midY = (VIS.y0 + VIS.y1) / 2, midX = (VIS.x0 + VIS.x1) / 2
+  Object.assign(ZONE.right, { x: VIS.x1 - M - 56, y: midY - LONG / 2, w: 56, h: LONG })
+  Object.assign(ZONE.left, { x: VIS.x0 + M, y: midY - LONG / 2, w: 56, h: LONG })
+  Object.assign(ZONE.bottom, { x: midX - LONG / 2, y: VIS.y1 - M - 56, w: LONG, h: 56 })
+  Object.assign(ZONE.top, { x: midX - LONG / 2, y: VIS.y0 + M, w: LONG, h: 56 })
 }
+layoutZones()
 const isV = z => z === 'right' || z === 'left'
 const EDGE = { // panel-in/out pivots on the docked edge and slides in 10px from it
   right: { o: '100% 50%', dx: 1, dy: 0 }, left: { o: '0% 50%', dx: -1, dy: 0 },
@@ -549,7 +608,38 @@ THREADS.writer = `<div class="stamp">Yesterday 9:12 PM</div>${ME('#139a90', 'Som
 // them in P3 (its blue measures P3 #3e82f4 in ref-sidebar.png); as plain CSS hex they are
 // sRGB, which is what looked washed out on a P3 screen.
 const P3 = hex => { const n = parseInt(hex.slice(1), 16); return `color(display-p3 ${((n >> 16 & 255) / 255).toFixed(4)} ${((n >> 8 & 255) / 255).toFixed(4)} ${((n & 255) / 255).toFixed(4)})` }
-BOTS.forEach(b => { const draw = b.svg; b.svg = c => draw(c === b.color ? P3(c) : c) })
+// One avatar component for the sidebar, the chat header and the bar. Shapes and eyes are traced
+// from the real app (assets/ref-sidebar.png, scripts/measure.mjs + scripts/trace-to-svg.mjs):
+// Shopping = edm (circle), Inbox = Budget (rounded square), Design = Benji (heart),
+// Concierge = X (flower), Calendar = Browser (pill), Movies = Pinterest (soft cone). The eyes are
+// cut-outs (the real app's eyes show the background), measured capsules at the measured angle.
+// Real size: 1 viewBox unit = 1pt (the real avatars are 33-39pt; they overflow the 30px box).
+// `gaze` = how far the eyes can travel (0.55 x the body's half-size, from the real edm avatar).
+const SHAPES = {"research":{"ref":"edm","d":"M3.43 19.25C3.43 18.50 3.48 18.16 3.49 17.75C3.51 17.33 3.45 17.26 3.53 16.76C3.62 16.26 3.93 15.09 4.01 14.75C4.08 14.42 3.82 15.16 3.99 14.75C4.16 14.33 4.84 12.67 5.01 12.26C5.18 11.84 4.86 12.52 5.02 12.26C5.18 12.01 5.56 11.31 5.97 10.73C6.38 10.15 7.25 9.08 7.51 8.76C7.77 8.43 7.13 9.13 7.54 8.79C7.95 8.44 9.40 7.13 9.94 6.67C10.48 6.22 10.49 6.26 10.79 6.06C11.09 5.86 11.24 5.73 11.73 5.47C12.23 5.21 13.42 4.67 13.75 4.51C14.09 4.35 13.50 4.59 13.75 4.51C14.00 4.42 14.66 4.15 15.25 3.99C15.83 3.82 16.84 3.61 17.25 3.53C17.67 3.45 17.42 3.53 17.75 3.52C18.08 3.50 18.50 3.44 19.25 3.43C20.00 3.43 21.58 3.48 22.25 3.49C22.92 3.51 22.74 3.45 23.24 3.53C23.74 3.62 24.91 3.93 25.25 4.01C25.58 4.08 24.84 3.82 25.25 3.99C25.67 4.16 27.33 4.84 27.74 5.01C28.16 5.18 27.48 4.86 27.74 5.02C27.99 5.18 28.69 5.56 29.27 5.97C29.85 6.38 30.92 7.25 31.24 7.51C31.57 7.77 30.87 7.13 31.21 7.54C31.56 7.95 32.87 9.40 33.33 9.94C33.78 10.48 33.74 10.49 33.94 10.79C34.14 11.09 34.27 11.24 34.53 11.73C34.79 12.23 35.33 13.42 35.49 13.75C35.65 14.09 35.41 13.50 35.49 13.75C35.58 14.00 35.85 14.66 36.01 15.25C36.18 15.83 36.39 16.84 36.47 17.25C36.55 17.67 36.47 17.42 36.48 17.75C36.50 18.08 36.56 18.50 36.57 19.25C36.57 20.00 36.52 21.58 36.51 22.25C36.49 22.92 36.55 22.74 36.47 23.24C36.38 23.74 36.07 24.91 35.99 25.25C35.92 25.58 36.18 24.84 36.01 25.25C35.84 25.67 35.16 27.33 34.99 27.74C34.82 28.16 35.14 27.48 34.98 27.74C34.82 27.99 34.44 28.69 34.03 29.27C33.62 29.85 32.75 30.92 32.49 31.24C32.23 31.57 32.87 30.87 32.46 31.21C32.05 31.56 30.60 32.87 30.06 33.33C29.52 33.78 29.51 33.74 29.21 33.94C28.91 34.14 28.76 34.27 28.27 34.53C27.77 34.79 26.58 35.33 26.25 35.49C25.91 35.65 26.50 35.41 26.25 35.49C26.00 35.58 25.34 35.85 24.75 36.01C24.17 36.18 23.16 36.39 22.75 36.47C22.33 36.55 22.58 36.47 22.25 36.48C21.92 36.50 21.50 36.56 20.75 36.57C20.00 36.57 18.42 36.52 17.75 36.51C17.08 36.49 17.26 36.55 16.76 36.47C16.26 36.38 15.09 36.07 14.75 35.99C14.42 35.92 15.16 36.18 14.75 36.01C14.33 35.84 12.67 35.16 12.26 34.99C11.84 34.82 12.52 35.14 12.26 34.98C12.01 34.82 11.31 34.44 10.73 34.03C10.15 33.62 9.08 32.75 8.76 32.49C8.43 32.23 9.13 32.87 8.79 32.46C8.44 32.05 7.13 30.60 6.67 30.06C6.22 29.52 6.26 29.51 6.06 29.21C5.86 28.91 5.73 28.76 5.47 28.27C5.21 27.77 4.67 26.58 4.51 26.25C4.35 25.91 4.59 26.50 4.51 26.25C4.42 26.00 4.15 25.34 3.99 24.75C3.82 24.17 3.61 23.16 3.53 22.75C3.45 22.33 3.53 22.83 3.52 22.25C3.50 21.66 3.44 20.00 3.43 19.25Z","eyes":[{"x":16.09,"y":21.8,"w":4.38,"h":9.43,"rot":-36.4},{"x":23.91,"y":18.2,"w":2.77,"h":9.27,"rot":-36.8}],"gaze":9.08},"inbox":{"ref":"budget","d":"M4.22 19.08C3.98 18.58 3.71 18.25 3.46 17.74C3.21 17.24 2.92 16.64 2.71 16.07C2.50 15.50 2.32 14.78 2.21 14.32C2.10 13.85 1.99 13.69 2.05 13.27C2.11 12.85 2.40 12.11 2.56 11.78C2.73 11.45 2.68 11.71 3.03 11.30C3.37 10.90 4.25 9.71 4.65 9.35C5.06 8.99 5.03 9.32 5.45 9.15C5.87 8.98 6.62 8.55 7.16 8.34C7.71 8.14 8.23 8.06 8.74 7.91C9.25 7.76 9.72 7.62 10.22 7.46C10.72 7.30 11.22 7.13 11.73 6.97C12.23 6.81 12.67 6.68 13.25 6.50C13.83 6.32 14.64 6.07 15.22 5.91C15.80 5.74 16.50 5.59 16.75 5.52C17.01 5.44 16.41 5.55 16.74 5.45C17.07 5.36 18.08 5.10 18.74 4.93C19.41 4.77 20.17 4.60 20.75 4.46C21.33 4.31 21.74 4.18 22.24 4.07C22.74 3.96 23.28 3.88 23.78 3.81C24.27 3.74 24.88 3.70 25.20 3.65C25.53 3.61 25.48 3.49 25.73 3.56C25.98 3.64 26.32 3.82 26.71 4.10C27.10 4.38 27.76 4.90 28.07 5.26C28.38 5.63 28.32 5.86 28.57 6.27C28.81 6.68 29.31 7.28 29.54 7.70C29.77 8.12 29.75 8.35 29.97 8.79C30.18 9.23 30.57 9.86 30.83 10.35C31.09 10.84 31.32 11.34 31.52 11.73C31.72 12.13 31.86 12.40 32.02 12.74C32.18 13.08 32.30 13.35 32.48 13.76C32.66 14.17 32.87 14.69 33.09 15.22C33.31 15.74 33.58 16.40 33.81 16.91C34.05 17.41 34.26 17.86 34.47 18.25C34.69 18.64 34.87 18.80 35.09 19.25C35.30 19.69 35.54 20.42 35.78 20.92C36.02 21.42 36.29 21.75 36.54 22.26C36.79 22.76 37.08 23.36 37.29 23.93C37.50 24.50 37.68 25.22 37.79 25.68C37.90 26.15 38.01 26.31 37.95 26.73C37.89 27.15 37.60 27.89 37.44 28.22C37.27 28.55 37.32 28.29 36.97 28.70C36.63 29.10 35.75 30.29 35.35 30.65C34.94 31.01 34.97 30.68 34.55 30.85C34.13 31.02 33.38 31.45 32.84 31.66C32.29 31.86 31.77 31.94 31.26 32.09C30.75 32.24 30.28 32.38 29.78 32.54C29.28 32.70 28.78 32.87 28.27 33.03C27.77 33.19 27.33 33.32 26.75 33.50C26.17 33.68 25.36 33.93 24.78 34.09C24.20 34.26 23.50 34.41 23.25 34.48C22.99 34.56 23.59 34.45 23.26 34.55C22.93 34.64 21.92 34.90 21.26 35.07C20.59 35.23 19.83 35.40 19.25 35.54C18.67 35.69 18.26 35.82 17.76 35.93C17.26 36.04 16.72 36.12 16.22 36.19C15.73 36.26 15.12 36.30 14.80 36.35C14.47 36.39 14.52 36.51 14.27 36.44C14.02 36.36 13.68 36.18 13.29 35.90C12.90 35.62 12.24 35.10 11.93 34.74C11.62 34.37 11.68 34.14 11.43 33.73C11.19 33.32 10.69 32.72 10.46 32.30C10.23 31.88 10.25 31.65 10.03 31.21C9.82 30.77 9.43 30.14 9.17 29.65C8.91 29.16 8.68 28.66 8.48 28.27C8.28 27.87 8.14 27.60 7.98 27.26C7.82 26.92 7.70 26.65 7.52 26.24C7.34 25.83 7.13 25.31 6.91 24.78C6.69 24.26 6.42 23.60 6.19 23.09C5.95 22.59 5.74 22.14 5.53 21.75C5.31 21.36 5.13 21.20 4.91 20.75C4.70 20.31 4.46 19.58 4.22 19.08Z","eyes":[{"x":16.81,"y":20.83,"w":3.16,"h":8.21,"rot":-27.7},{"x":23.19,"y":19.17,"w":3.29,"h":8.21,"rot":-27.9}],"gaze":9.08},"design":{"ref":"benji","d":"M2.06 20.84C2.05 20.26 2.12 18.34 2.12 17.84C2.13 17.34 2.01 18.26 2.10 17.84C2.18 17.43 2.46 15.93 2.64 15.35C2.81 14.77 2.90 14.77 3.14 14.36C3.38 13.94 3.80 13.21 4.09 12.84C4.37 12.46 4.55 12.38 4.85 12.09C5.15 11.81 5.52 11.42 5.90 11.12C6.27 10.83 6.66 10.57 7.07 10.32C7.49 10.07 7.89 9.86 8.37 9.62C8.86 9.37 9.51 9.03 9.99 8.83C10.48 8.63 10.89 8.53 11.29 8.43C11.70 8.32 12.00 8.27 12.41 8.20C12.83 8.13 13.40 8.03 13.81 8.02C14.21 8.00 14.44 8.13 14.85 8.11C15.27 8.09 15.68 8.04 16.29 7.90C16.89 7.75 17.98 7.45 18.49 7.24C19.00 7.03 19.04 6.83 19.35 6.64C19.66 6.44 19.93 6.24 20.35 6.06C20.76 5.88 21.35 5.70 21.85 5.56C22.35 5.41 22.82 5.26 23.33 5.18C23.83 5.09 24.36 5.06 24.86 5.06C25.35 5.06 25.98 5.17 26.31 5.16C26.65 5.16 26.46 4.94 26.88 5.02C27.29 5.11 28.29 5.50 28.80 5.67C29.30 5.83 29.40 5.77 29.89 6.02C30.39 6.27 31.23 6.79 31.77 7.18C32.30 7.56 32.73 7.96 33.12 8.32C33.51 8.68 33.85 9.09 34.09 9.34C34.33 9.60 34.34 9.51 34.58 9.85C34.82 10.19 35.28 10.88 35.53 11.37C35.79 11.87 35.95 12.33 36.13 12.83C36.30 13.32 36.51 14.01 36.58 14.35C36.65 14.68 36.53 14.53 36.54 14.86C36.55 15.19 36.63 15.83 36.63 16.33C36.62 16.83 36.60 17.35 36.50 17.85C36.41 18.35 36.23 18.85 36.07 19.34C35.90 19.83 35.66 20.40 35.49 20.81C35.32 21.23 35.22 21.32 35.03 21.83C34.84 22.34 34.53 23.45 34.37 23.86C34.22 24.28 34.32 23.85 34.11 24.34C33.90 24.84 33.34 26.25 33.10 26.84C32.86 27.44 32.85 27.48 32.68 27.89C32.50 28.30 32.29 28.85 32.07 29.32C31.85 29.79 31.57 30.30 31.35 30.72C31.13 31.15 31.00 31.46 30.75 31.86C30.49 32.27 30.13 32.77 29.81 33.16C29.49 33.55 29.19 33.89 28.85 34.21C28.52 34.53 28.15 34.83 27.81 35.06C27.48 35.30 27.25 35.43 26.84 35.61C26.43 35.79 25.60 36.07 25.35 36.15C25.10 36.22 25.57 36.04 25.32 36.05C25.07 36.06 24.34 36.18 23.85 36.21C23.35 36.23 22.85 36.24 22.35 36.20C21.84 36.16 21.31 36.10 20.84 35.96C20.36 35.82 19.99 35.60 19.49 35.38C18.99 35.16 18.28 34.87 17.83 34.66C17.39 34.45 17.17 34.29 16.84 34.11C16.51 33.93 16.35 33.84 15.84 33.60C15.34 33.35 14.32 32.89 13.82 32.64C13.32 32.39 13.23 32.33 12.83 32.11C12.44 31.90 11.85 31.56 11.45 31.36C11.05 31.16 10.84 31.12 10.41 30.91C9.97 30.70 9.33 30.35 8.85 30.09C8.36 29.83 7.89 29.58 7.48 29.32C7.06 29.07 6.73 28.86 6.37 28.57C6.02 28.28 5.69 27.97 5.35 27.59C5.01 27.20 4.62 26.64 4.34 26.26C4.05 25.88 3.85 25.65 3.64 25.33C3.43 25.01 3.28 24.75 3.10 24.34C2.92 23.93 2.71 23.35 2.56 22.85C2.41 22.34 2.27 21.67 2.18 21.33C2.10 21.00 2.07 21.42 2.06 20.84Z","eyes":[{"x":16.5,"y":20.91,"w":3.42,"h":7.91,"rot":-24.5},{"x":23.5,"y":19.09,"w":3.06,"h":7.76,"rot":-24.2}],"gaze":8.55},"support":{"ref":"x","d":"M0.88 19.01C0.63 18.47 0.55 17.80 0.49 17.26C0.43 16.72 0.48 16.08 0.52 15.75C0.55 15.43 0.53 15.55 0.70 15.30C0.86 15.05 1.18 14.64 1.51 14.25C1.85 13.87 2.28 13.39 2.72 12.99C3.15 12.58 3.61 12.14 4.12 11.81C4.62 11.48 5.09 11.49 5.74 11.00C6.40 10.50 7.57 9.43 8.04 8.82C8.50 8.20 8.36 7.86 8.53 7.29C8.71 6.71 8.83 5.94 9.08 5.36C9.33 4.78 9.72 4.26 10.04 3.81C10.36 3.37 10.60 3.07 10.97 2.70C11.35 2.33 11.91 1.89 12.30 1.61C12.68 1.34 13.03 1.15 13.27 1.06C13.52 0.98 13.36 1.06 13.78 1.09C14.20 1.12 15.18 1.04 15.81 1.25C16.43 1.46 16.94 1.89 17.51 2.34C18.09 2.79 18.75 3.44 19.25 3.96C19.75 4.48 20.09 5.08 20.51 5.47C20.93 5.87 21.13 6.12 21.77 6.32C22.41 6.53 23.65 6.74 24.35 6.71C25.04 6.68 25.38 6.36 25.96 6.14C26.55 5.92 27.22 5.56 27.84 5.39C28.46 5.22 29.20 5.17 29.67 5.12C30.14 5.08 30.44 5.10 30.66 5.13C30.88 5.15 30.72 5.04 30.98 5.27C31.24 5.51 31.91 6.10 32.22 6.54C32.52 6.98 32.71 7.37 32.83 7.91C32.95 8.45 33.01 9.15 32.95 9.79C32.88 10.44 32.60 11.16 32.45 11.78C32.30 12.40 31.94 12.82 32.03 13.51C32.12 14.20 32.59 15.35 32.99 15.93C33.38 16.50 33.85 16.62 34.40 16.97C34.95 17.31 35.66 17.57 36.27 18.00C36.87 18.42 37.56 19.01 38.03 19.51C38.51 20.01 38.88 20.45 39.12 20.99C39.37 21.53 39.45 22.20 39.51 22.74C39.57 23.28 39.52 23.92 39.48 24.25C39.45 24.57 39.47 24.45 39.30 24.70C39.14 24.95 38.82 25.36 38.49 25.75C38.15 26.13 37.72 26.61 37.28 27.01C36.85 27.42 36.39 27.86 35.88 28.19C35.38 28.52 34.91 28.51 34.26 29.00C33.60 29.50 32.43 30.57 31.96 31.18C31.50 31.80 31.64 32.14 31.47 32.71C31.29 33.29 31.17 34.06 30.92 34.64C30.67 35.22 30.28 35.74 29.96 36.19C29.64 36.63 29.40 36.93 29.03 37.30C28.65 37.67 28.09 38.11 27.70 38.39C27.32 38.66 26.97 38.85 26.73 38.94C26.48 39.02 26.64 38.94 26.22 38.91C25.80 38.88 24.82 38.96 24.19 38.75C23.57 38.54 23.06 38.11 22.49 37.66C21.91 37.21 21.25 36.56 20.75 36.04C20.25 35.52 19.91 34.92 19.49 34.53C19.07 34.13 18.87 33.88 18.23 33.68C17.59 33.47 16.35 33.26 15.65 33.29C14.96 33.32 14.62 33.64 14.04 33.86C13.45 34.08 12.78 34.44 12.16 34.61C11.54 34.78 10.80 34.83 10.33 34.88C9.86 34.92 9.56 34.90 9.34 34.87C9.12 34.85 9.28 34.96 9.02 34.73C8.76 34.49 8.09 33.90 7.78 33.46C7.48 33.02 7.29 32.63 7.17 32.09C7.05 31.55 6.99 30.85 7.05 30.21C7.12 29.56 7.40 28.84 7.55 28.22C7.70 27.60 8.06 27.18 7.97 26.49C7.88 25.80 7.41 24.65 7.01 24.07C6.62 23.50 6.15 23.38 5.60 23.03C5.05 22.69 4.34 22.43 3.73 22.00C3.13 21.58 2.44 20.99 1.97 20.49C1.49 19.99 1.12 19.55 0.88 19.01Z","eyes":[{"x":16.37,"y":20.96,"w":3.39,"h":8.49,"rot":-27},{"x":23.63,"y":19.04,"w":3.42,"h":8.47,"rot":-28.7}],"gaze":10.45},"calendar":{"ref":"browser","d":"M1.78 20.75C1.82 20.17 1.90 19.25 1.98 18.75C2.07 18.25 2.16 18.17 2.31 17.76C2.47 17.34 2.69 16.75 2.92 16.25C3.15 15.75 3.46 15.16 3.72 14.74C3.98 14.33 4.15 14.19 4.48 13.78C4.82 13.36 5.34 12.63 5.72 12.24C6.10 11.84 6.42 11.67 6.75 11.42C7.09 11.17 7.37 10.96 7.72 10.73C8.07 10.51 8.41 10.28 8.83 10.07C9.25 9.86 9.74 9.66 10.23 9.47C10.71 9.29 11.22 9.13 11.73 8.97C12.23 8.80 12.83 8.60 13.25 8.50C13.66 8.39 13.87 8.41 14.21 8.33C14.54 8.25 14.75 8.16 15.26 8.02C15.76 7.87 16.72 7.60 17.24 7.46C17.77 7.33 18.16 7.30 18.41 7.21C18.66 7.12 18.35 7.04 18.74 6.94C19.13 6.83 20.24 6.68 20.75 6.57C21.25 6.46 21.35 6.37 21.77 6.29C22.18 6.21 22.82 6.15 23.23 6.08C23.65 6.01 23.84 5.91 24.26 5.88C24.68 5.85 25.26 5.88 25.75 5.90C26.25 5.92 26.75 5.94 27.25 6.01C27.74 6.07 28.24 6.14 28.73 6.27C29.23 6.39 29.73 6.55 30.24 6.76C30.74 6.96 31.28 7.24 31.75 7.50C32.22 7.75 32.64 7.98 33.05 8.28C33.47 8.57 33.89 8.92 34.25 9.26C34.61 9.59 34.93 9.94 35.23 10.27C35.52 10.60 35.73 10.82 36.02 11.24C36.31 11.65 36.72 12.34 36.97 12.76C37.21 13.18 37.32 13.34 37.48 13.76C37.65 14.17 37.88 14.93 37.96 15.26C38.05 15.59 37.96 15.33 38.00 15.75C38.05 16.16 38.21 17.17 38.24 17.75C38.28 18.33 38.26 18.67 38.22 19.25C38.18 19.83 38.10 20.75 38.02 21.25C37.93 21.75 37.84 21.83 37.69 22.24C37.53 22.66 37.31 23.25 37.08 23.75C36.85 24.25 36.54 24.84 36.28 25.26C36.02 25.67 35.85 25.81 35.52 26.22C35.18 26.64 34.66 27.37 34.28 27.76C33.90 28.16 33.58 28.33 33.25 28.58C32.91 28.83 32.63 29.04 32.28 29.27C31.93 29.49 31.59 29.72 31.17 29.93C30.75 30.14 30.26 30.34 29.77 30.53C29.29 30.71 28.78 30.87 28.27 31.03C27.77 31.20 27.17 31.40 26.75 31.50C26.34 31.61 26.13 31.59 25.79 31.67C25.46 31.75 25.25 31.84 24.74 31.98C24.24 32.13 23.28 32.40 22.76 32.54C22.23 32.67 21.84 32.70 21.59 32.79C21.34 32.88 21.65 32.96 21.26 33.06C20.87 33.17 19.76 33.32 19.25 33.43C18.75 33.54 18.65 33.63 18.23 33.71C17.82 33.79 17.18 33.85 16.77 33.92C16.35 33.99 16.16 34.09 15.74 34.12C15.32 34.15 14.74 34.12 14.25 34.10C13.75 34.08 13.25 34.06 12.75 33.99C12.26 33.93 11.76 33.86 11.27 33.73C10.77 33.61 10.27 33.45 9.76 33.24C9.26 33.04 8.72 32.76 8.25 32.50C7.78 32.25 7.36 32.02 6.95 31.72C6.53 31.43 6.11 31.08 5.75 30.74C5.39 30.41 5.07 30.06 4.77 29.73C4.48 29.40 4.27 29.18 3.98 28.76C3.69 28.35 3.28 27.66 3.03 27.24C2.79 26.82 2.68 26.66 2.52 26.24C2.35 25.83 2.12 25.07 2.04 24.74C1.95 24.41 2.04 24.67 2.00 24.25C1.95 23.84 1.79 22.83 1.76 22.25C1.72 21.67 1.74 21.33 1.78 20.75Z","eyes":[{"x":15.28,"y":21.25,"w":3.88,"h":8.74,"rot":-26.5},{"x":24.72,"y":18.75,"w":3.72,"h":8.96,"rot":-27.5}],"gaze":7.76},"writer":{"ref":"pinterest","d":"M5.41 20.51C5.45 20.00 5.45 19.60 5.51 19.01C5.58 18.42 5.73 17.56 5.80 16.97C5.87 16.39 5.87 15.98 5.92 15.49C5.96 15.01 6.01 14.48 6.06 14.05C6.11 13.62 6.18 13.37 6.23 12.93C6.28 12.50 6.29 12.00 6.35 11.44C6.40 10.88 6.48 10.18 6.56 9.59C6.65 9.00 6.72 8.53 6.86 7.92C7.00 7.32 7.22 6.60 7.42 5.98C7.63 5.35 7.78 4.72 8.08 4.17C8.37 3.62 8.80 3.11 9.20 2.67C9.60 2.24 10.06 1.88 10.48 1.56C10.90 1.25 11.50 0.90 11.71 0.79C11.93 0.68 11.44 0.93 11.77 0.92C12.10 0.91 13.03 0.72 13.69 0.71C14.35 0.71 15.10 0.76 15.73 0.88C16.35 1.01 16.87 1.24 17.45 1.47C18.02 1.70 18.66 2.00 19.20 2.28C19.74 2.56 20.25 2.88 20.70 3.17C21.16 3.45 21.54 3.71 21.95 3.98C22.37 4.24 22.74 4.48 23.20 4.76C23.66 5.05 24.21 5.38 24.72 5.71C25.22 6.03 25.72 6.37 26.22 6.71C26.72 7.04 27.47 7.55 27.72 7.72C27.97 7.89 27.46 7.58 27.71 7.74C27.96 7.91 28.69 8.34 29.24 8.71C29.78 9.08 30.49 9.64 30.98 9.97C31.48 10.31 31.81 10.49 32.22 10.74C32.64 10.99 33.04 11.18 33.50 11.48C33.95 11.77 34.50 12.21 34.95 12.50C35.40 12.80 35.75 12.93 36.18 13.26C36.61 13.59 37.08 14.02 37.53 14.48C37.98 14.94 38.48 15.52 38.87 16.02C39.26 16.53 39.62 17.10 39.87 17.52C40.11 17.93 40.25 18.01 40.36 18.51C40.47 19.01 40.53 19.92 40.53 20.50C40.52 21.09 40.45 21.58 40.35 22.00C40.26 22.41 40.14 22.68 39.96 23.01C39.79 23.34 39.60 23.55 39.28 23.97C38.97 24.39 38.50 25.04 38.08 25.52C37.65 26.00 37.18 26.44 36.74 26.86C36.30 27.27 35.87 27.67 35.44 28.00C35.02 28.33 34.64 28.52 34.20 28.84C33.76 29.16 33.23 29.61 32.80 29.91C32.37 30.22 32.21 30.28 31.63 30.69C31.04 31.10 29.69 32.11 29.29 32.37C28.88 32.62 29.35 32.16 29.18 32.22C29.00 32.29 28.70 32.51 28.21 32.77C27.72 33.03 26.72 33.55 26.22 33.79C25.71 34.04 25.61 34.07 25.20 34.24C24.78 34.41 24.13 34.64 23.71 34.81C23.30 34.98 23.12 35.10 22.70 35.26C22.28 35.43 21.79 35.62 21.20 35.80C20.62 35.97 19.78 36.13 19.20 36.30C18.61 36.46 18.19 36.64 17.70 36.78C17.20 36.93 16.73 37.05 16.22 37.16C15.71 37.27 15.22 37.36 14.64 37.44C14.07 37.52 13.33 37.57 12.75 37.63C12.17 37.69 11.84 37.88 11.18 37.80C10.52 37.71 9.36 37.30 8.79 37.12C8.21 36.94 7.95 36.82 7.73 36.71C7.51 36.61 7.71 36.74 7.47 36.48C7.23 36.22 6.65 35.70 6.28 35.17C5.91 34.63 5.48 33.91 5.25 33.30C5.02 32.68 4.99 32.09 4.91 31.47C4.83 30.85 4.79 30.13 4.78 29.56C4.77 28.98 4.84 28.51 4.86 28.01C4.88 27.50 4.90 27.02 4.91 26.52C4.92 26.03 4.90 25.52 4.92 25.02C4.94 24.51 4.97 23.98 5.04 23.48C5.10 22.99 5.23 22.52 5.29 22.03C5.35 21.53 5.38 21.01 5.41 20.51Z","eyes":[{"x":16.3,"y":20.88,"w":3.37,"h":8.7,"rot":-54},{"x":23.7,"y":19.13,"w":1.98,"h":8.52,"rot":-51.1}],"gaze":9.82}}
+// Eyes: two upright, level, rounded pills like the big Grok Bot avatar's, sized and spaced from
+// the measured eyes in ref-sidebar.png (the larger, unforeshortened eye of each pair), centred on
+// the body. They live in their own unrotated layer: the body (and its idle motion) rotates
+// inside a masked wrapper, the eye holes never rotate, skew or scale; gaze only translates them.
+const PILLS = {"research":{"w":4.38,"h":9.43,"gap":8.61},"inbox":{"w":3.29,"h":8.21,"gap":6.59},"design":{"w":3.42,"h":7.91,"gap":7.24},"support":{"w":3.42,"h":8.49,"gap":7.51},"calendar":{"w":3.88,"h":8.96,"gap":9.76},"writer":{"w":3.37,"h":8.7,"gap":7.6}}
+// shared avatar component: shapes are in real points (edm circle = 33); this scales them into the
+// demo's 30-unit viewBox so the <svg>'s CSS size is the avatar's size (the "size prop")
+const NOMINAL = 33, K = 30 / NOMINAL
+let avatarN = 0
+BOTS.forEach(b => {
+  const s = SHAPES[b.id], e = PILLS[b.id]
+  b.svg = c => {
+    const id = 'eh' + (++avatarN), fill = c === b.color ? P3(c) : c
+    const pill = x => `<rect x="${(x - e.w / 2).toFixed(2)}" y="${(20 - e.h / 2).toFixed(2)}" width="${e.w}" height="${e.h}" rx="${(e.w / 2).toFixed(2)}" style="fill:#000"/>`
+    return `<g transform="translate(20 20) scale(${K.toFixed(5)}) translate(-20 -20)"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="80" height="80"><rect x="-20" y="-20" width="80" height="80" fill="#fff"/><g class="eyes">${pill(20 - e.gap / 2)}${pill(20 + e.gap / 2)}</g></mask></defs><g mask="url(#${id})"><g class="body"><path d="${s.d}" fill="${fill}"/></g></g></g>`
+  }
+})
+// size prop: the same component at any size (CSS width/height of the <svg>)
+const avatarAt = (b, size) => avatar(b).replace('<svg class="av"', `<svg class="av" style="width:${size}px;height:${size}px"`)
+// the bar's avatars were built by demo.html's code before this ran (with plain sRGB fills,
+// which is why they looked duller than the sidebar's): rebuild them from the same component
+// bar: demo.html's original avatar size (its circle is 26 of 30 units in the 31px cell = 26.9px)
+const BAR_AVATAR = 26.9
+cells.forEach((c, i) => { c.querySelector('.av').outerHTML = avatarAt(BOTS[i], BAR_AVATAR) })
 
 const now = () => performance.now() / 1000
 const RMQ = matchMedia('(prefers-reduced-motion: reduce)')
@@ -561,6 +651,7 @@ tips.forEach(el => { el.style.pointerEvents = 'none'; el.style.display = 'none' 
 // an invisible extension of the handle's hit area beyond the panel's leading edge (44 x 44 total)
 const griphit = document.createElement('div'); griphit.id = 'griphit'; fp.appendChild(griphit)
 fp.style.left = '0px'; fp.style.top = '0px'
+// every window casts its own shadow (CSS on .cr / .appwin); they stay below the Dock and menu bar
 
 const S = {
   app: { front: true, at: -NEVER, from: 1 },
@@ -658,7 +749,7 @@ function appVis(t) { return { v: S.app.front ? 1 : 0, s: 1 } }
 function panelVis(t) {
   const P = S.panel, r = reduced()
   if (P.shown) { const p = ARRIVE(seg(t, P.at + D.panelIn, P.at + D.panelIn + D.panelInDur)); return { v: p, s: r ? 1 : lerp(0.94, 1, p), slide: r ? 0 : lerp(10, 0, p), arriving: true } }
-  const o = OUT(seg(t, P.at + D.panelOut[0], P.at + D.panelOut[1]))
+  const o = EASE_OUT(seg(t, P.at + D.panelOut[0], P.at + D.panelOut[1]))
   return { v: P.from * (1 - o), s: r ? 1 : lerp(1, 0.96, o), slide: 0, arriving: false }
 }
 const fadeAt = (h, t) => lerp(h.from, h.on ? 1 : 0, INOUT(seg(t, h.at, h.at + 0.15)))
@@ -711,14 +802,16 @@ function hideTip(t) { const cur = S.tip[S.tipActive]; if (cur.id && cur.outAt < 
 const eyeState = new WeakMap()
 let lastT = now()
 // While the cursor is over a bot (its sidebar row or its bar avatar) the bot stops its idle
-// motion on the spot, then its whole face turns to the cursor: eyes shift strongly and the
-// head turns and leans a little with them. On leave it eases back into its idle motion.
-const GAZE = { eyeX: 4.2, eyeY: 2.6, turn: 9, lean: 1.2, reach: 18, inTau: 0.04, outTau: 0.12 }
+// motion on the spot and its eyes look at the cursor: a small, clamped translation in screen
+// space (the eye layer is never rotated), with a slight lean of the body toward it. On leave it
+// eases back into its idle motion.
+const GAZE = { max: 3, lean: 1.2, reach: 18, inTau: 0.04, outTau: 0.12 }
 function poseWithGaze(svg, t, dt, follow) {
   const live = pose(svg.dataset.bot, t)
-  if (reduced()) { live.y = 0; live.r = 0; live.ex = 0; live.ey = 0; live.blink = 1; live.sx = 1 }
+  live.blink = 1 // no scale on the eyes, ever
+  if (reduced()) { live.y = 0; live.r = 0; live.ex = 0; live.ey = 0; live.sx = 1 }
   let e = eyeState.get(svg); if (!e) eyeState.set(svg, e = { w: 0, frozen: null, tgt: { x: 0, y: 0 } })
-  if (follow && !e.frozen) e.frozen = { ...live, blink: 1 } // stop exactly where it is
+  if (follow && !e.frozen) e.frozen = { ...live } // stop exactly where it is
   if (!follow && e.w < 0.001) e.frozen = null
   if (follow && S.pointer) {
     const r = svg.getBoundingClientRect(), cx = (r.left + r.width / 2) / fitScale, cy = (r.top + r.height / 2) / fitScale
@@ -727,15 +820,16 @@ function poseWithGaze(svg, t, dt, follow) {
   }
   const tau = follow ? GAZE.inTau : GAZE.outTau, k = reduced() ? 1 : 1 - Math.exp(-dt / tau)
   e.w += ((follow ? 1 : 0) - e.w) * k
-  if (e.w > 0.995) e.w = 1; else if (e.w < 0.005) e.w = 0 // fully held / fully released, no lingering trace
-  const base = follow || !e.frozen ? (e.frozen || live) : live // held still while hovered; live again after
-  const look = { y: e.tgt.y * GAZE.lean * 0.6, r: e.tgt.x * GAZE.turn, ex: e.tgt.x * GAZE.eyeX, ey: e.tgt.y * GAZE.eyeY, blink: 1, sx: 1, x: e.tgt.x * GAZE.lean }
-  const w = e.w, p = {
-    y: lerp(base.y, look.y, w), r: lerp(base.r, look.r, w), ex: lerp(base.ex, look.ex, w), ey: lerp(base.ey, look.ey, w),
-    blink: lerp(base.blink, 1, w), sx: lerp(base.sx, 1, w),
-  }
+  if (e.w > 0.995) e.w = 1; else if (e.w < 0.005) e.w = 0
+  const base = follow || !e.frozen ? (e.frozen || live) : live
+  const w = e.w
+  // eye offset in screen space, clamped to GAZE.max
+  let ex = lerp(base.ex, e.tgt.x * GAZE.max, w), ey = lerp(base.ey, e.tgt.y * GAZE.max, w)
+  const len = Math.hypot(ex, ey); if (len > GAZE.max) { ex *= GAZE.max / len; ey *= GAZE.max / len }
+  const p = { y: lerp(base.y, e.tgt.y * GAZE.lean * 0.6, w), r: lerp(base.r, 0, w), ex, ey, blink: 1, sx: lerp(base.sx, 1, w) }
   applyPose(svg, p)
-  if (w > 0.001) svg.querySelector('.body').style.transform = `translate(${(look.x * w).toFixed(2)}px, ${p.y.toFixed(2)}px) rotate(${p.r.toFixed(2)}deg) scaleX(${p.sx.toFixed(3)})`
+  svg.querySelectorAll('.eyes rect').forEach(r => (r.style.transform = '')) // translate-only eyes
+  if (w > 0.001) svg.querySelector('.body').style.transform = `translate(${(e.tgt.x * GAZE.lean * w).toFixed(2)}px, ${p.y.toFixed(2)}px) rotate(${p.r.toFixed(2)}deg) scaleX(${p.sx.toFixed(3)})`
 }
 
 /* ---------- render ---------- */
@@ -835,9 +929,17 @@ function render() {
 
 /* ---------- input ---------- */
 const stage = e => ({ x: e.clientX / fitScale, y: e.clientY / fitScale })
+// The scene is designed at 1440 x 900. Smaller windows scale it down; whichever axis has room to
+// spare grows the stage instead of leaving bands, so the wallpaper always fills the viewport and
+// the menu bar, Dock, Chrome and the bar's docks follow the real edges.
 function fit() {
   fitScale = Math.min(1, innerWidth / 1440, innerHeight / 900)
+  const W = innerWidth / fitScale, H = innerHeight / fitScale
+  desk.style.width = W + 'px'; desk.style.height = H + 'px'
   desk.style.transformOrigin = '0 0'; desk.style.transform = fitScale < 1 ? `scale(${fitScale})` : ''
+  VIS.x1 = W; VIS.y1 = H - DOCK_GAP - DOCK_H
+  browser.style.width = W + 'px'; browser.style.height = (VIS.y1 - MENU_H) + 'px'
+  layoutZones()
 }
 addEventListener('resize', fit); fit()
 addEventListener('pointermove', e => { S.pointer = stage(e) })

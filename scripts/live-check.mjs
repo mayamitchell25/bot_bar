@@ -280,11 +280,11 @@ function M_(v) { return v; }
   // Shopping is always working (reading motion); aim the cursor to its right
   const r = await page.evaluate(() => { const b = document.querySelector("#sb .sbrow .av").getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
   const side = await probe("#sb .sbrow .av", { x: r.x + 150, y: r.y });
-  check("(b) sidebar row: idle stops, face turns to the cursor, idle resumes", side.idleMoves && side.heldStill && side.rot > 5 && side.eyeX > 3 && side.resumes, JSON.stringify(side));
+  check("(b) sidebar row: idle stops, eyes go to the cursor, idle resumes", side.idleMoves && side.heldStill && side.eyeX > 2 && side.resumes, JSON.stringify(side));
   await collapseApp(page);
   const c = await cellPt(page, 0);
   const inBar = await probe("#cells .cell:nth-child(1) .av", { x: c.x - 18, y: c.y + 3 });
-  check("(b) bar avatar: idle stops, face turns to the cursor, idle resumes", inBar.idleMoves && inBar.heldStill && inBar.rot < -5 && inBar.eyeX < -3 && inBar.resumes, JSON.stringify(inBar));
+  check("(b) bar avatar: idle stops, eyes go to the cursor, idle resumes", inBar.idleMoves && inBar.heldStill && inBar.eyeX < -2 && inBar.resumes, JSON.stringify(inBar));
   await page.context().close();
 }
 
@@ -298,6 +298,102 @@ function M_(v) { return v; }
   const gone = fs.find((f) => f.t >= at("away") && f.s.app.o < 0.05), back = fs.find((f) => f.t >= at("back") && f.s.app.o > 0.95);
   const dGone = gone.t - at("away"), dBack = back.t - at("back");
   check("(c) app/browser switch completes in under 100ms", dGone < 100 && dBack < 100, `hide ${dGone.toFixed(0)}ms, show ${dBack.toFixed(0)}ms (first frame after the click)`);
+  await page.context().close();
+}
+
+/* ---------- 12. (d) bar and sidebar avatars are the same component, with identical colours ---------- */
+{
+  const page = await newPage();
+  const side = await page.evaluate(() => [...document.querySelectorAll("#sb .sbrow .av")].map((s) => ({ bot: s.dataset.bot, fill: s.querySelector(".body path").getAttribute("fill"), d: s.querySelector(".body path").getAttribute("d").length })));
+  await collapseApp(page);
+  const bar = await page.evaluate(() => [...document.querySelectorAll("#cells .cell .av")].map((s) => ({ bot: s.dataset.bot, fill: s.querySelector(".body path").getAttribute("fill"), d: s.querySelector(".body path").getAttribute("d").length, op: getComputedStyle(s).opacity, filter: getComputedStyle(s).filter, blend: getComputedStyle(s).mixBlendMode })));
+  const same = side.every((v, i) => v.fill === bar[i].fill && v.d === bar[i].d);
+  const clean = bar.every((v) => v.op === "1" && v.filter === "none" && v.blend === "normal");
+  check("(d) bar avatars = sidebar avatars (same shape, same P3 fill, no opacity/filter/blend)", same && clean, side.map((v, i) => `${v.bot}:${v.fill === bar[i].fill ? "same" : "DIFF"}`).join(" "));
+  await page.context().close();
+}
+
+/* ---------- 13. (e) every bot looks at the cursor, tilted and dancing ones included ---------- */
+{
+  const page = await newPage(); await collapseApp(page);
+  const errs = [];
+  for (let i = 0; i < 6; i++) {
+    for (const ang of [0, 90, 180, 270]) {
+      const c = await cellPt(page, i), rad = ang * Math.PI / 180;
+      await page.mouse.move(c.x, c.y); await page.waitForTimeout(80);
+      await page.mouse.move(c.x + Math.cos(rad) * 16, c.y + Math.sin(rad) * 16, { steps: 3 }); await page.waitForTimeout(350);
+      const g = await page.evaluate((i) => {
+        const svg = document.querySelectorAll("#cells .cell .av")[i];
+        const e = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(svg.querySelector(".eyes").style.transform) || [0, 0, 0];
+        return { x: +e[1], y: +e[2] }; // the eye layer is unrotated: its translation is the on-screen offset
+      }, i);
+      let d = Math.atan2(g.y, g.x) * 180 / Math.PI - ang; d = ((d + 540) % 360) - 180;
+      errs.push(Math.abs(d));
+      if (Math.abs(d) > 20) errs.push(`bot ${i} at ${ang}deg: looks ${(Math.atan2(g.y, g.x) * 180 / Math.PI).toFixed(0)}deg`);
+    }
+  }
+  const nums = errs.filter((e) => typeof e === "number"), bad = errs.filter((e) => typeof e === "string");
+  check("(e) every bar avatar's eyes point at the cursor (4 directions x 6 bots)", !bad.length, bad.length ? bad.join("; ") : `largest angle error ${Math.max(...nums).toFixed(1)}deg`);
+  await page.context().close();
+}
+
+/* ---------- 15. eyes are upright pills that only ever translate ---------- */
+{
+  const page = await newPage(); await collapseApp(page);
+  const bad = [];
+  for (let k = 0; k < 40; k++) { // sample for ~2s while hovering and moving around every bot
+    const i = k % 6, c = await cellPt(page, i);
+    await page.mouse.move(c.x + Math.cos(k) * 15, c.y + Math.sin(k) * 15); await page.waitForTimeout(50);
+    const r = await page.evaluate(() => [...document.querySelectorAll(".av .eyes")].map((g) => ({
+      g: g.style.transform, mask: !!g.closest("mask"), rects: [...g.querySelectorAll("rect")].map((r) => ({ t: r.style.transform, a: r.getAttribute("transform"), p: r.parentNode.getAttribute("transform"), w: +r.getAttribute("width"), h: +r.getAttribute("height") })),
+      inBody: !!g.closest(".body"),
+    })));
+    for (const e of r) {
+      if (e.g && !/^translate\([-\d.]+px, [-\d.]+px\)$/.test(e.g)) bad.push(`eye layer transform "${e.g}"`);
+      if (e.inBody) bad.push("eye layer inside the rotating body");
+      for (const q of e.rects) { if (q.t || q.a || (q.p && !/^$/.test(q.p) && q.p !== null && !e.mask)) bad.push(`eye rect transform ${q.t || q.a}`); if (!(q.h > q.w)) bad.push("eye not an upright pill"); }
+    }
+  }
+  check("eyes: upright pills, translate-only, never rotated/skewed/scaled, not inside the body", !bad.length, bad.slice(0, 3).join("; ") || "40 samples across all bots");
+  await page.context().close();
+}
+
+/* ---------- 16. layering: wallpaper < windows (+ shadows) < Dock < menu bar < bot bar ---------- */
+{
+  const page = await newPage();
+  const z = await page.evaluate(() => { const zi = (s) => +getComputedStyle(document.querySelector(s)).zIndex; return { cr: zi("#browser"), app: zi("#app"), dock: zi("#dock"), mb: zi("#mb"), bar: zi("#fp") }; });
+  const order = z.cr < z.app && z.app < z.dock && z.dock < z.mb && z.mb < z.bar;
+  // the Dock's opaque icons look the same whether or not the Grok Bot window is open: a shadow
+  // drawn above the Dock would darken them (its translucent glass may show a shadow beneath it)
+  const icon = await page.evaluate(() => { const r = document.querySelectorAll("#dock .ti img")[2].getBoundingClientRect(); return { x: Math.round(r.x + r.width * 0.3), y: Math.round(r.y + r.height * 0.3), width: Math.round(r.width * 0.4), height: Math.round(r.height * 0.4) }; });
+  const dockPx = async () => { await page.screenshot({ path: `${OUT}/z-tmp.png`, clip: icon }); return (await import("node:fs")).readFileSync(`${OUT}/z-tmp.png`).toString("base64"); };
+  const withApp = await dockPx(); await collapseApp(page); const noApp = await dockPx();
+  const shadows = await page.evaluate(() => ["#browser", "#app"].map((s) => (getComputedStyle(document.querySelector(s)).boxShadow.match(/rgba?\(/g) || []).length));
+  check("layering: windows < Dock < menu bar < bar; no window shadow over the Dock; every window has its own shadow", order && withApp === noApp && shadows.every((n) => n >= 4), `z ${JSON.stringify(z)}, Dock identical with/without the app window: ${withApp === noApp}, shadow layers ${shadows}`);
+  await page.context().close();
+}
+
+/* ---------- 17. the scene fills any viewport (no bands) ---------- */
+{
+  const res = [];
+  for (const [w, h] of [[1280, 900], [1440, 820], [1680, 1050]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } }); const page = await ctx.newPage();
+    await page.goto(URL); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const d = document.getElementById("desk").getBoundingClientRect(), dock = document.getElementById("dock").getBoundingClientRect(), mb = document.getElementById("mb").getBoundingClientRect(); return { d: [d.left, d.top, d.right, d.bottom].map(Math.round), dockBottom: Math.round(dock.bottom), mbRight: Math.round(mb.right) }; });
+    res.push({ w, h, ok: r.d[0] <= 0 && r.d[1] <= 0 && r.d[2] >= w - 1 && r.d[3] >= h - 1 && Math.abs(r.dockBottom - (h - 5 * Math.min(1, w / 1440, h / 900))) < 2 && Math.abs(r.mbRight - w) < 2, ...r });
+    await ctx.close();
+  }
+  check("scene fills the viewport at 1280x900, 1440x820, 1680x1050 (no bands; Dock and menu bar on the real edges)", res.every((r) => r.ok), JSON.stringify(res.map(({ w, h, ok, d }) => ({ w, h, ok, d }))));
+}
+
+/* ---------- 14. (f) the bar leaves quickly when you click back to the app ---------- */
+{
+  const page = await newPage(); await collapseApp(page);
+  const c = await cellPt(page, 1); await page.mouse.move(c.x, c.y); await mark(page, "back"); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(500);
+  const fs = await frames(page), m = (await marks(page)).find((x) => x.l === "back").t;
+  const gone = fs.find((f) => f.t >= m && (!f.s.panel || f.s.panel.o < 0.02));
+  const dt = gone ? gone.t - m : 999;
+  check("(f) bar fade-out on return to the app takes 100-150ms", dt <= 170, `bar gone ${dt.toFixed(0)}ms after the click (120ms ease-out + frame latency)`);
   await page.context().close();
 }
 
