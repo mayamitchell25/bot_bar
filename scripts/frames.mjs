@@ -3,7 +3,7 @@
 import { chromium } from "playwright-core";
 import { slowInit, setSlow } from "./slowmo.mjs";
 const [name, setup = "[]", trigger = "{}", count = "8", gap = "120"] = process.argv.slice(2);
-const URL = process.env.URL ?? "http://localhost:5174/";
+const URL = process.env.URL ?? "http://localhost:5173/";
 const OUT = process.env.OUT ?? "/tmp";
 const SLOW = +(process.env.SLOW ?? 10);
 const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });

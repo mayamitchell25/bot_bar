@@ -4,7 +4,7 @@ const [stepsJson, markPrefix, idsCsv] = process.argv.slice(2);
 const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror:", e.message));
-await page.goto(process.env.URL ?? "http://localhost:5174/?probe");
+await page.goto(process.env.URL ?? "http://localhost:5173/?probe");
 await page.waitForTimeout(800);
 await page.evaluate(() => __probe.reset());
 for (const s of JSON.parse(stepsJson)) {

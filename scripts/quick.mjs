@@ -2,7 +2,7 @@
 // node scripts/quick.mjs '<steps json>'   (steps: click|key|hover|mouse:[x,y]+steps|down|up, wait ms)
 import { chromium } from "playwright-core";
 const steps = JSON.parse(process.argv[2] ?? "[]");
-const URL = process.env.URL ?? "http://localhost:5174/?probe";
+const URL = process.env.URL ?? "http://localhost:5173/?probe";
 const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("console", (m) => m.type() === "error" && console.log("console:", m.text()));
