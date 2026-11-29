@@ -196,21 +196,98 @@
   .doc .txt { font-size: 15px; line-height: 1.6; color: #3a3a3c; margin-bottom: 14px; max-width: 640px; }
   .doc .txtl { font-size: 15px; line-height: 1.6; color: #3a3a3c; margin: 0 0 30px 20px; }
   .tip { max-width: 290px; }
+
+  /* ================= live scene: macOS Tahoe desktop =================
+     Everything above is demo.html's CSS, unchanged. This block only adds the desktop,
+     the Tahoe menu bar and Dock, and a Chrome window in place of the bento browser. */
+  .desk { background: #2a6fb0 url(assets/tahoe.jpg) center / cover no-repeat; }
+
+  /* menu bar: Tahoe has no menu bar background; 33px tall as on this Mac */
+  .mb { position: absolute; z-index: 30; inset: 0 0 auto 0; height: 33px; display: flex; align-items: center; padding: 0 14px 0 20px; color: #fff; font-family: -apple-system, system-ui, sans-serif; font-size: 13.5px; letter-spacing: -.005em; text-shadow: 0 0 8px rgba(0,0,0,.22); white-space: nowrap; }
+  .mb .apple { font-size: 16px; width: 15px; margin: -1px 21px 0 0; }
+  .mb .menus { display: flex; gap: 20px; }
+  .mb .menus b { font-weight: 700; }
+  .mb .st { margin-left: auto; display: flex; align-items: center; gap: 17px; }
+  .mb .st svg { display: block; fill: #fff; filter: drop-shadow(0 0 4px rgba(0,0,0,.2)); }
+  .mb .clock { font-variant-numeric: tabular-nums; margin-left: 2px; }
+
+  /* Dock: 68px tiles (com.apple.dock tilesize on this Mac), Tahoe glass */
+  .dock { position: absolute; z-index: 15; left: 50%; bottom: 5px; transform: translateX(-50%); height: 86px; padding: 9px 10px; display: flex; align-items: flex-start; gap: 3px; border-radius: 28px;
+    background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(28px) saturate(1.7); backdrop-filter: blur(28px) saturate(1.7);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.32), inset 0 1px 1px rgba(255,255,255,.45), 0 12px 34px rgba(0,0,0,.22); }
+  .dock .ti { position: relative; width: 68px; height: 68px; flex: none; }
+  .dock .ti img { display: block; width: 68px; height: 68px; }
+  .dock .ti.run::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: rgba(255,255,255,.82); }
+  .dock .sep { width: 1px; height: 54px; margin: 7px 7px 0; background: rgba(255,255,255,.38); flex: none; }
+  .dock .bdg { position: absolute; right: 0; top: 1px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: #ff3b30; color: #fff; font: 600 13px/21px -apple-system, system-ui, sans-serif; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+
+  /* Chrome (macOS, dark like this Mac), sized from chrome/browser/ui/layout_constants.cc
+     and tabs/tab_style.cc: tab strip 41 (tab 35 incl. 1px overlap, 6 top padding), tab
+     standard width 256 (232 + 2 x 12 bottom extension), tab top radius 10 / bottom 12,
+     toolbar buttons 34 with 6px interior margin and 4px element padding, omnibox 34,
+     location-bar icons 16 with 12px trailing edge padding. */
+  .cr { position: absolute; z-index: 2; left: 40px; top: 46px; width: 1360px; height: 744px; border-radius: 16px; overflow: hidden; background: #1f1f1f;
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.07), 0 26px 70px -10px rgba(0,0,0,.45), 0 8px 20px -8px rgba(0,0,0,.3); }
+  .cr-strip { position: relative; height: 41px; }
+  .cr .lights { position: absolute; left: 16px; top: 15px; }
+  .cr.dim .lights i { background: #4b4b4b; box-shadow: none; }
+  .cr-tab { position: absolute; left: 70px; top: 6px; width: 256px; height: 35px; }
+  .cr-tab .body { position: absolute; left: 12px; right: 12px; top: 0; bottom: 0; background: #2b2b2b; border-radius: 10px 10px 0 0; display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+  .cr-tab::before, .cr-tab::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 12px; }
+  .cr-tab::before { left: 0; background: radial-gradient(circle at 0 0, transparent 11.5px, #2b2b2b 12px); }
+  .cr-tab::after { right: 0; background: radial-gradient(circle at 100% 0, transparent 11.5px, #2b2b2b 12px); }
+  .cr-tab .fav { width: 16px; height: 16px; border-radius: 4px; background: #e8e8ea; display: grid; place-items: center; flex: none; }
+  .cr-tab .fav i { width: 8px; height: 10px; border-radius: 1.5px; background: #7a7a80; }
+  .cr-tab .tt { flex: 1; min-width: 0; font: 12.5px/1 -apple-system, system-ui, sans-serif; color: #e3e3e3; white-space: nowrap; overflow: hidden; }
+  .cr-tab .x { width: 16px; height: 16px; color: #c4c7c5; flex: none; }
+  .cr-new { position: absolute; left: 330px; top: 10px; width: 28px; height: 28px; display: grid; place-items: center; color: #c4c7c5; }
+  .cr-tb { position: relative; height: 46px; background: #2b2b2b; display: flex; align-items: center; padding: 6px; gap: 4px; }
+  .cr-btn { width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; color: #c4c7c5; flex: none; }
+  .cr-btn svg { width: 20px; height: 20px; }
+  .cr-btn.off { color: #6f7170; }
+  .cr-omni { flex: 1; height: 34px; border-radius: 17px; background: #1f1f1f; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; font: 14px/1 -apple-system, system-ui, sans-serif; color: #e3e3e3; }
+  .cr-omni .chip { width: 24px; height: 24px; border-radius: 12px; background: #2f2f2f; display: grid; place-items: center; color: #c4c7c5; flex: none; }
+  .cr-omni .chip svg, .cr-omni .star { width: 16px; height: 16px; color: #c4c7c5; flex: none; }
+  .cr-omni .u { flex: 1; } .cr-omni .u span { color: #9aa0a6; }
+  .cr-me { width: 22px; height: 22px; border-radius: 50%; background: #7b5ea7; color: #fff; font: 600 11px/22px -apple-system, system-ui, sans-serif; text-align: center; }
+  .cr-page { position: absolute; left: 0; right: 0; top: 87px; bottom: 0; background: #fff; overflow: hidden; }
+  .cr-page .page { height: 100%; }
+  #griphit { position: absolute; }
+
 </style>
 </head>
 <body>
 <div class="desk" id="desk">
-<div class="menubar"><b id="appname">Browser</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="sp"></span><span class="clock">Mon Nov 9&nbsp;&nbsp;2:04 PM</span></div>
+<div class="mb" id="mb"><span class="apple">&#xF8FF;</span><span class="menus" id="menus"></span>
+  <span class="st">
+    <svg width="27" height="13" viewBox="0 0 27 13" aria-label="Battery"><rect x=".75" y=".75" width="22.5" height="11.5" rx="3.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><rect x="2.4" y="2.4" width="15.6" height="8.2" rx="2"/><path d="M24.6 4.6v3.8c.9-.3 1.5-1.1 1.5-1.9s-.6-1.6-1.5-1.9Z" fill-opacity=".55"/></svg>
+    <svg width="17" height="13" viewBox="0 0 17 13" aria-label="Wi-Fi"><path d="M8.5 2.6c2.6 0 5 1 6.8 2.7.3.3.7.3 1 0l.5-.5c.3-.3.3-.7 0-1C14.6 1.7 11.7.5 8.5.5S2.4 1.7.2 3.8c-.3.3-.3.7 0 1l.5.5c.3.3.7.3 1 0C3.5 3.6 5.9 2.6 8.5 2.6Zm0 3.6c1.6 0 3.1.6 4.3 1.6.3.3.7.3 1 0l.5-.5c.3-.3.3-.8 0-1-1.5-1.4-3.6-2.2-5.8-2.2S4.2 4.9 2.7 6.3c-.3.3-.3.7 0 1l.5.5c.3.3.7.3 1 0 1.2-1 2.7-1.6 4.3-1.6Zm2.6 3.2c.3-.3.3-.8 0-1.1-.7-.6-1.6-.9-2.6-.9s-1.9.3-2.6.9c-.3.3-.3.8 0 1.1l2.1 2.1c.3.3.7.3 1 0Z"/></svg>
+    <svg width="15" height="15" viewBox="0 0 15 15" aria-label="Spotlight"><path d="M6.3 1a5.3 5.3 0 0 1 4.2 8.5l3.3 3.3a.8.8 0 0 1-1.1 1.1l-3.3-3.3A5.3 5.3 0 1 1 6.3 1Zm0 1.5a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/></svg>
+    <svg width="17" height="15" viewBox="0 0 17 15" aria-label="Control Center"><rect x=".6" y="1.1" width="15.8" height="5.4" rx="2.7" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="13.7" cy="3.8" r="1.6"/><rect x=".6" y="8.5" width="15.8" height="5.4" rx="2.7" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="3.3" cy="11.2" r="1.6"/></svg>
+    <span class="clock" id="clock"></span>
+  </span>
+</div>
 
-  <div class="browser" id="browser">
-    <div class="bar">
+  <div class="cr" id="browser">
+    <div class="cr-strip">
       <div class="lights"><i></i><i></i><i></i></div>
-      <div class="navs">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="opacity:.5"><path d="m6 3 5 5-5 5"/></svg>
-      </div>
-      <div class="url"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v4a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 12.5v-4A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z"/></svg>docs.example.com/3d-print-lantern</div>
+      <div class="cr-tab"><div class="body"><span class="fav"><i></i></span><span class="tt">3D print lantern mockup</span><svg class="x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m5 5 6 6M11 5l-6 6"/></svg></div></div>
+      <div class="cr-new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></div>
     </div>
+    <div class="cr-tb">
+      <span class="cr-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10H4.5M9.5 5 4.5 10l5 5"/></svg></span>
+      <span class="cr-btn off"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11.5M10.5 5l5 5-5 5"/></svg></span>
+      <span class="cr-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 9.5A5.6 5.6 0 1 1 13.8 5.6M15.6 3.6v3.6H12"/></svg></span>
+      <div class="cr-omni">
+        <span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 5h6M12.5 5h1M2.5 11h1M7.5 11h6"/><circle cx="10.5" cy="5" r="1.8"/><circle cx="5.5" cy="11" r="1.8"/></svg></span>
+        <span class="u">docs.example.com<span>/3d-print-lantern</span></span>
+        <svg class="star" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="m8 1.9 1.8 3.8 4.1.5-3 2.9.8 4.1L8 11.2l-3.7 2 .8-4.1-3-2.9 4.1-.5Z"/></svg>
+      </div>
+      <span class="cr-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 3.5h3v2a1.5 1.5 0 0 0 3 0v-2h2.5V7h-2a1.5 1.5 0 0 0 0 3h2v3.5H13v2a1.5 1.5 0 0 1-3 0v-2H6.5V10h-2a1.5 1.5 0 0 1 0-3h2V3.5Z"/></svg></span>
+      <span class="cr-btn"><span class="cr-me">M</span></span>
+      <span class="cr-btn"><svg viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="4.5" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="15.5" r="1.6"/></svg></span>
+    </div>
+    <div class="cr-page">
     <div class="page">
       <div class="side">
         <div class="row"><span class="ic"></span><span class="b" style="width:92px"></span></div>
@@ -234,7 +311,9 @@
         <div class="p"><span class="b" style="width:94%"></span><span class="b" style="width:80%"></span><span class="b" style="width:52%"></span></div>
       </div>
     </div>
+    </div>
   </div>
+
 
   <div class="appwin" id="app">
     <div class="tbar"><div class="lights"><i></i><i></i><i></i></div></div>
@@ -276,6 +355,24 @@
         <path d="m7.31951013 1.62138197c.20710357.04234751.44724204.20083012.51632974.31990811.08404358.1446387.15562749.36413806.21048667.6366124.02933373.14569467.12179446 1.2125285.29383112 1.32370243.41279229.04533731.41279229.04533731.52658055-.12364345.03545705-.07383858.03545705-.07383858.04226523-.1029106.01416796-.06009544.02463332-.12677987.0351322-.21754028l.00854738-.07915386.00047673-.00942804.00327525-.03167185c.01085148-.11424313.04184125-.4312127.05388392-.53034902.03788792-.31189663.08766449-.52757784.13944093-.6138719.0713024-.11883734.31942298-.28274442.43149612-.30279961.2804398-.04960082.58940103-.05519288.82623993-.00905543.1084394.02134018.3709471.22378689.432331.32024744.1291079.20279957.2524316.84889766.3225486 1.4970065-.0102194.04624251-.0102194.04624251.1640069.28984194.5843296-.06677889.5843296-.06677889.5703629-.17490247.0159511-.03856429.0284824-.08294031.045969-.15118961.0423876-.16089067.0697594-.25204451.111066-.35549917.0288558-.07227096.0592914-.13391873.0904889-.18278042.1209187-.19031132.4335712-.319392.7077174-.27707028.2943447.04543991.4816904.26653537.4994912.72869815.0148821.37434892.0193146.5239164.0201469.6700184l-.0004247.37954865c0 .48831141-.0104951.79388164-.0389535 1.17400348-.0480918.63962116-.1348512 1.34192123-.227649 1.66708484-.0946325.33121345-.3766371.95084197-.6003915 1.27298482-.0161892.01580846-.0841508.09694273-.1710333.20413492-.1445842.17838247-.2892181.36491271-.4247891.5511244-.0723398.09936149-.1402862.19620479-.2030964.2898938-.2440054.36396314-.400553.66098894-.4512157.90434304-.0659304.3172546-.0893838.4850003-.0966379.6675968-.0017072.0490782-.0017072.0490782-.002845.096677-.0028064.119476-.004437.1671639-.0097087.2545848-.0052654.091322-.0038193.187354.00332.2887353.0103318.1467182.1058713.3478531.1058713.3478531s-.2321503-.0119819-.3742084-.0088758c-.1718098.0037567-.3147843-.0023244-.4138162-.0183342-.1440353-.0228411-.53014068-.5057331-.7278511-.8821737-.30227042-.5764228-1.03604858-.5484427-1.33684295-.0394061-.26854779.4591613-.65918083.9172326-.7740684.9317199-.37404082.0469647-.94643778.0520862-2.07160079.0328144-.09480875-.0016381-.46003446-.0128683-.64600494-.0157445-.18597048-.0028763.05008807-.1790283.02786486-.399297-.03726222-.36933-.15125405-.6704984-.38877094-.8705429-.12241569-.1043631-.26774964-.2393104-.56509654-.5215613-.33323493-.3163366-.44236499-.4185353-.57290215-.533275l-.80130455-.89071892c-.03955779-.05174211-.45812831-.5051399-.5872217-.6688539-.28069963-.35597842-.47062947-.71959073-.56844755-1.14820437-.18921973-.83150113-.1793328-1.21146622-.00855589-1.49112273.13743587-.2257023.43815377-.4195862.60596039-.45241793.17165981-.03465512.55153059-.01648617.62179422.02229321.09902279.05401056.13357243.07300285.16379074.09097645.03572494.02124891.05965747.03799198.08182912.05708809.03426437.02951139.07235014.07170412.12420211.14044502.03611591.04821025.07806642.1053997.1423779.19304882.06054643.0816627.09183576.12069421.13369221.1590035.28038907.25662728.68391532.03238058.65052057-.32606956-.00567036-.06086415-.02203766-.12694598-.05458621-.23708502-.04356824-.15021272.00433013-.05284275-.26002629-.56642281-.08720664-.16942124-.13955864-.28835362-.17428227-.4046158l-.03412852-.10219113c-.03838756-.11059767-.09558223-.26854489-.12612861-.35199347l-.02009957-.05467087.002.008-.05974804-.17751191c-.09232236-.28807194-.13413567-.51358087-.12645475-.72681781.01040781-.28751553.16037753-.54506871.58790983-.70400047.40142488-.1488616 1.07786076.00117106 1.20581167.27856864.04319814.09369738.08927466.21199471.13900415.35457792l.03930997.11680217c.05539717.16759437.13470873.41493582.13860471.42816881.02724222.08344874.0471839.13860719.06943813.18441246.00217869.06301886.00217869.06301886.35429398.23177937.41699479-.29154152.41699479-.29154152.38019201-.37525838.00571063-.08773482.00758408-.17356287.00965287-.37317647.00242546-.23402898.00423842-.33154773.00994479-.45966208.01316411-.29554918.0437926-.51142116.09291227-.63864415.09160418-.23801371.25279279-.40993649.4432431-.46667832.24458613-.07380253.51465245-.09215236.73323569-.04710649zm1.21356228 4.27672201c-.20710459.00095412-.37422255.16961903-.37326843.37672361l.016 3.473c.00095412.20710459.16961903.37422251.37672361.37326841.20710459-.0009541.37422255-.16961901.37326843-.37672359l-.016-3.473c-.00095412-.20710459-.16961903-.37422255-.37672361-.37326843zm2.03332759.00229602c-.2071068 0-.375.16789322-.375.375v3.459c0 .20710678.1678932.375.375.375s.375-.16789322.375-.375v-3.459c0-.20710678-.1678932-.375-.375-.375zm-4.01399856.02930704c-.20710289.00126946-.37396385.17018863-.3726944.37729152l.021 3.426c.00126946.20710289.17018863.37396384.37729152.37269444.20710289-.0012695.37396385-.17018867.3726944-.37729156l-.021-3.426c-.00126946-.20710289-.17018863-.37396385-.37729152-.3726944z" fill="#fff" />
       </g>
     </svg>
+  <div class="dock" id="dock">
+    <span class="ti run"><img src="assets/icons/finder.png" alt="Finder"></span>
+    <span class="ti run"><img src="assets/icons/system-settings.png" alt="System Settings"></span>
+    <span class="ti run"><img src="assets/icons/chrome.png" alt="Google Chrome"></span>
+    <span class="ti run"><img src="assets/icons/safari.png" alt="Safari"></span>
+    <span class="ti"><img src="assets/icons/apps.png" alt="Apps"></span>
+    <span class="ti run"><img src="assets/icons/messages.png" alt="Messages"><span class="bdg">2</span></span>
+    <span class="sep"></span>
+    <span class="ti run"><img src="assets/icons/notes.png" alt="Notes"></span>
+    <span class="ti run"><img src="assets/icons/spotify.png" alt="Spotify"></span>
+    <span class="ti run"><img src="assets/icons/terminal.png" alt="Terminal"></span>
+    <span class="ti run"><img src="assets/icons/claude.png" alt="Claude"></span>
+    <span class="ti run"><img src="assets/icons/grok-bot.png" alt="Grok Bot"></span>
+    <span class="ti run"><img src="assets/icons/xcode.png" alt="Xcode"></span>
+    <span class="sep"></span>
+    <span class="ti"><img src="assets/icons/trash.png" alt="Trash"></span>
+  </div>
+
 </div>
 <script>
 // Grok Bot mini mode, v3 (live). Copied verbatim from demo.html: easing, bots, avatar motion, geometry, chat.
@@ -388,37 +485,53 @@ function openChat(id, draft = '') {
   $('thread').innerHTML = THREADS[id]
 }
 
-/* ---------- live version ----------
-   Everything above is copied from demo.html unchanged. Below, the scripted timeline is
-   replaced by real input: each interaction stamps the time it happened, and render(now)
-   computes every frame with the demo's own offsets, durations and curves, measured from
-   that stamp instead of from a fixed T. Nothing uses CSS transitions here either. */
 
-// Offsets and durations, taken from the demo timeline (T) and render(t).
+/* ---------- live version ----------
+   Everything above is copied from demo.html unchanged. Below, real input drives the scene.
+   Button-initiated motion (click away, open the app, panel in/out, badges, tooltips) keeps
+   the demo's offsets, durations and curves, measured from the moment you act. The drag
+   follows the sourced rules: 1:1 while held, momentum projection to pick the dock, a
+   velocity-seeded spring on release, interruptible at any frame, rubber-banding at the
+   edges, and every frame clamped inside the visible desktop. No CSS transitions. */
+
+const NEVER = 1e9
 const D = {
-  appOut: [0.04, 0.26],                        // T.clickBrowser + 0.04 .. + 0.26, OUT
+  appOut: [0.04, 0.26],                                             // OUT
   appBack: [T.back - T.clickDesign, T.back - T.clickDesign + 0.45], // ARRIVE
   panelIn: T.panelIn - T.clickBrowser, panelInDur: 0.85,            // ARRIVE
-  panelOut: [0.1, 0.32],                       // T.clickDesign + 0.1 .. + 0.32, OUT
-  ready: T.designDone - T.clickBrowser,        // Design is ready 2.08s after you click away
-  needs: T.supportNeeds - T.clickBrowser,      // Concierge needs you 3.08s after
-  snapDelay: T.snap - T.release,               // the snap starts 50ms after release
+  panelOut: [0.1, 0.32],                                            // OUT
+  ready: T.designDone - T.clickBrowser,                             // 2.08s after you click away
+  needs: T.supportNeeds - T.clickBrowser,                           // 3.08s
 }
-const NEVER = 1e9
+
+/* ---------- the visible desktop: below the menu bar, above the Dock ---------- */
+const MENU_H = 33, DOCK_H = 86, DOCK_GAP = 5
+const VIS = { x0: 0, y0: MENU_H, x1: 1440, y1: 900 - DOCK_GAP - DOCK_H } // y1 = 809
+const M = 24 // demo.html's margin from the screen edge (right and bottom docks), used on all four
+const midY = (VIS.y0 + VIS.y1) / 2
 const ZONE = {
-  right: V, bottom: H,
-  left: { x: 24, y: V.y, w: 56, h: LONG },               // mirror of the right dock
-  top: { x: H.x, y: 26 + 24, w: LONG, h: 56 },           // mirror of the bottom dock, below the menu bar
+  right: { x: VIS.x1 - M - 56, y: midY - LONG / 2, w: 56, h: LONG },
+  left: { x: VIS.x0 + M, y: midY - LONG / 2, w: 56, h: LONG },
+  bottom: { x: (1440 - LONG) / 2, y: VIS.y1 - M - 56, w: LONG, h: 56 },
+  top: { x: (1440 - LONG) / 2, y: VIS.y0 + M, w: LONG, h: 56 },
 }
 const isV = z => z === 'right' || z === 'left'
-// panel-in/out pivots on the docked edge, and slides in 10px from it
-const EDGE = {
+const EDGE = { // panel-in/out pivots on the docked edge and slides in 10px from it
   right: { o: '100% 50%', dx: 1, dy: 0 }, left: { o: '0% 50%', dx: -1, dy: 0 },
   bottom: { o: '50% 100%', dx: 0, dy: 1 }, top: { o: '50% 0%', dx: 0, dy: -1 },
 }
-const WORK = { research: [[0, NEVER]], writer: [[0, NEVER]], design: [[0, NEVER]], support: [[0, NEVER]], inbox: [], calendar: [] }
 
-// Threads for the bots the demo never opens, in the same markup as THREADS.
+/* ---------- tuned values (chosen by testing with scripts/live-check.mjs) ---------- */
+const PROJ_R = 0.998                       // Apple WWDC18 deceleration rate
+const PROJ_K = PROJ_R / (1 - PROJ_R) / 1000 // projected = pos + v * PROJ_K (v in px/s) -> 0.499s
+const SPRING = { response: 0.26, damping: 0.8 } // ~1.5% overshoot, settles (2%) in ~0.21s
+const MORPH = 0.2                          // column <-> row reshape, TRAVEL curve, no overshoot
+const ELASTIC = 0.2                        // rubber-band coefficient past the margin (dragElastic)
+const HYST = +(new URLSearchParams(location.search).get('hyst') ?? 40) // orientation switch: enter/exit thresholds 40px apart (?hyst= for testing)
+const SLOP_HANDLE = 4, SLOP_AVATAR = 8     // drag thresholds (SM_CXDRAG, Android touch slop)
+const LIFT_IN = 0.25, TILT_IN = 0.4, SETTLE = 0.25 // lift/tilt in as in the demo; out within the drop
+
+const WORK = { research: [[0, NEVER]], writer: [[0, NEVER]], design: [[0, NEVER]], support: [[0, NEVER]], inbox: [], calendar: [] }
 const ME = (c, s) => `<div class="me" style="background:${c}">${s}</div>`, THEM = s => `<div class="them">${s}</div>`
 THREADS.inbox = `<div class="stamp">Today 2:52 PM</div>${ME('#d89b16', 'Anything I should look at before 4?')}${THEM('Benji shared motion notes for the lantern demo. Two comments mention you, both about the collapse timing.')}`
 THREADS.support = `<div class="stamp">Today 3:40 PM</div>${ME('#d9672a', 'Find us somewhere cozy for tonight')}${THEM('Can you confirm a table at Union Larder wine bar in Russian Hill for 7:30?')}`
@@ -426,62 +539,132 @@ THREADS.calendar = `<div class="stamp">Today 9:00 AM</div>${ME('#26a25a', "What'
 THREADS.writer = `<div class="stamp">Yesterday 9:12 PM</div>${ME('#139a90', 'Something tense for Friday night?')}${THEM('Here are the top thriller movies on Letterboxd this month, filtered to ones you have not logged.')}`
 
 const now = () => performance.now() / 1000
+const RMQ = matchMedia('(prefers-reduced-motion: reduce)')
+const reduced = () => RMQ.matches
 const desk = $('desk')
-// A small pool of tooltips, so one can fade out while the next fades in, however fast you move.
 const tips = [tip, tip.cloneNode(true), tip.cloneNode(true), tip.cloneNode(true)]
 tips.slice(1).forEach(el => desk.appendChild(el))
 tips.forEach(el => { el.style.pointerEvents = 'none'; el.style.display = 'none' })
+// an invisible extension of the handle's hit area beyond the panel's leading edge (44 x 44 total)
+const griphit = document.createElement('div'); griphit.id = 'griphit'; fp.appendChild(griphit)
+fp.style.left = '0px'; fp.style.top = '0px'
 
 const S = {
-  app: { front: true, at: -NEVER, from: 1 },           // the Grok Bot window
-  panel: { shown: false, at: -NEVER, from: 0, zone: 'right' },
-  drag: null,                                          // pointer down on the panel
-  snap: null,                                          // release -> reshape into a dock
+  app: { front: true, at: -NEVER, from: 1 },
+  panel: { shown: false, at: -NEVER, from: 0 },
   hover: BOTS.map(() => ({ on: false, at: -NEVER, from: 0 })),
+  rows: BOTS.map(() => ({ on: false, at: -NEVER, from: 0 })),
   tip: tips.map(() => ({ id: null, at: -NEVER, outAt: -NEVER, from: 0 })), tipActive: 0,
-  badges: {},                                          // id -> { kind, at, clearAt }
-  press: { i: -1, at: -NEVER },
-  collapsedOnce: false, handleHot: false,
+  badges: {}, press: { i: -1, at: -NEVER },
+  collapsedOnce: false, handleHot: false, pointer: null,
 }
 
-/* ---------- derived state at time t ---------- */
+/* ---------- the bar's physical state ---------- */
+const bar = {
+  zone: 'right',
+  vert: true,                         // orientation the layout is heading to
+  morph: { from: 0, to: 0, at: -NEVER }, // 0 = column, 1 = row
+  mode: 'rest',                       // rest | drag | spring | fade
+  drag: null,                         // { a, c, pointer, downAt, startAt, samples }
+  spring: null,                       // { t0, side, ax: {x0, v0, to}, ay: {...} }
+  fade: null,                         // reduced motion: { at, to }
+  liftFrom: 0, tiltFrom: 0, liftAt: -NEVER, // lift/tilt release
+}
+const morphAt = t => { const m = bar.morph; return lerp(m.from, m.to, reduced() ? 1 : TRAVEL(seg(t, m.at, m.at + MORPH))) }
+const sizeAt = mm => ({ w: lerp(56, LONG, mm), h: lerp(LONG, 56, mm) })
+function startMorph(t, vert) {
+  if (bar.vert === vert) return
+  const cur = morphAt(t)
+  bar.vert = vert; bar.morph = { from: cur, to: vert ? 0 : 1, at: t }
+}
+
+// analytic damped spring (underdamped), per axis
+const W0 = 2 * Math.PI / SPRING.response, ZETA = SPRING.damping, WD = W0 * Math.sqrt(1 - ZETA * ZETA)
+function springAxis(s, dt) {
+  const A = s.x0 - s.to, Bc = (s.v0 + ZETA * W0 * A) / WD, e = Math.exp(-ZETA * W0 * dt), c = Math.cos(WD * dt), sn = Math.sin(WD * dt)
+  const x = s.to + e * (A * c + Bc * sn)
+  const v = e * ((Bc * WD - ZETA * W0 * A) * c - (A * WD + ZETA * W0 * Bc) * sn)
+  return { x, v }
+}
+const sidePoint = (R, side) => side === 'right' ? { x: R.x + R.w, y: R.y + R.h / 2 } : side === 'left' ? { x: R.x, y: R.y + R.h / 2 } : side === 'bottom' ? { x: R.x + R.w / 2, y: R.y + R.h } : { x: R.x + R.w / 2, y: R.y }
+const fromSide = (A, side, w, h) => side === 'right' ? { x: A.x - w, y: A.y - h / 2, w, h } : side === 'left' ? { x: A.x, y: A.y - h / 2, w, h } : side === 'bottom' ? { x: A.x - w / 2, y: A.y - h, w, h } : { x: A.x - w / 2, y: A.y, w, h }
+
+// where a feature (along fraction a, cross fraction c) sits inside a rect of the current shape
+function featureOffset(f, w, h, mm) {
+  const vx = f.c * w, vy = f.a * h, hx = f.a * w, hy = f.c * h
+  return { x: lerp(vx, hx, mm), y: lerp(vy, hy, mm) }
+}
+// rubber band past the margin: slope 0.2 at first, approaching (but never reaching) the screen edge
+const rb = (o, d) => (1 - 1 / (o * ELASTIC / d + 1)) * d
+function rubber(R, extra = 0) {
+  const d = M - extra
+  const lo = { x: VIS.x0 + M, y: VIS.y0 + M }, hi = { x: VIS.x1 - M - R.w, y: VIS.y1 - M - R.h }
+  let { x, y } = R
+  if (x < lo.x) x = lo.x - rb(lo.x - x, d); else if (x > hi.x) x = hi.x + rb(x - hi.x, d)
+  if (y < lo.y) y = lo.y - rb(lo.y - y, d); else if (y > hi.y) y = hi.y + rb(y - hi.y, d)
+  return { ...R, x, y }
+}
+function clampVis(R, extra = 0) { // the full visual rect (incl. lift/tilt growth) stays on screen
+  return { ...R, x: clamp(R.x, VIS.x0 + extra, VIS.x1 - R.w - extra), y: clamp(R.y, VIS.y0 + extra, VIS.y1 - R.h - extra) }
+}
+const visualExtra = (R, lift, tilt) => (0.03 * lift) * Math.max(R.w, R.h) / 2 + Math.abs(Math.sin(tilt * Math.PI / 180)) * Math.max(R.w, R.h) / 2 + 1
+
+let lastFrame = null
+function barFrame(t) { // -> { R, mm, lift, tilt, origin }
+  const mm = morphAt(t), { w, h } = sizeAt(mm)
+  let R, lift = 0, tilt = 0, origin = null
+  if (bar.mode === 'drag') {
+    const d = bar.drag, off = featureOffset(d, w, h, mm)
+    if (!reduced()) { lift = ARRIVE(seg(t, d.downAt, d.downAt + LIFT_IN)); tilt = 1.5 * INOUT(seg(t, d.startAt, d.startAt + TILT_IN)) }
+    const raw = { x: d.pointer.x - off.x, y: d.pointer.y - off.y, w, h }
+    R = rubber(raw, visualExtra(raw, lift, tilt))
+    origin = `${off.x}px ${off.y}px`
+  } else if (bar.mode === 'spring') {
+    const s = bar.spring, dt = t - s.t0, ax = springAxis(s.ax, dt), ay = springAxis(s.ay, dt)
+    R = fromSide({ x: ax.x, y: ay.x }, s.side, w, h)
+    const k = 1 - ARRIVE(seg(t, bar.liftAt, bar.liftAt + SETTLE))
+    lift = bar.liftFrom * k; tilt = bar.tiltFrom * k
+    R = clampVis(R, visualExtra(R, lift, tilt))
+    origin = '50% 50%'
+    if (dt > 0.6 || (Math.abs(ax.x - s.ax.to) < 0.25 && Math.abs(ay.x - s.ay.to) < 0.25 && Math.abs(ax.v) < 4 && Math.abs(ay.v) < 4 && mm === (bar.vert ? 0 : 1) && k === 0)) { bar.mode = 'rest'; bar.spring = null }
+  } else if (bar.mode === 'fade' && t < bar.fade.at + 0.08) {
+    R = { ...bar.fade.from, w, h } // reduced motion: fade out where it was dropped...
+  } else {
+    if (bar.mode === 'fade' && !bar.fade.done) { // ...then change instantly and fade in at the dock
+      bar.fade.done = true; const v = isV(bar.zone); bar.vert = v; bar.morph = { from: v ? 0 : 1, to: v ? 0 : 1, at: -NEVER }
+      return barFrame(t)
+    }
+    R = { ...ZONE[bar.zone] }
+  }
+  return lastFrame = { R, mm, lift, tilt, origin }
+}
+
+/* ---------- other derived state ---------- */
 function appVis(t) {
-  const A = S.app
-  if (!A.front) { const o = OUT(seg(t, A.at + D.appOut[0], A.at + D.appOut[1])); return { v: A.from * (1 - o), s: lerp(1, 0.985, o) } }
+  const A = S.app, r = reduced()
+  if (!A.front) { const o = OUT(seg(t, A.at + D.appOut[0], A.at + D.appOut[1])); return { v: A.from * (1 - o), s: r ? 1 : lerp(1, 0.985, o) } }
   const b = ARRIVE(seg(t, A.at + D.appBack[0], A.at + D.appBack[1]))
-  return { v: lerp(A.from, 1, b), s: lerp(0.985, 1, b) }
+  return { v: lerp(A.from, 1, b), s: r ? 1 : lerp(0.985, 1, b) }
 }
 function panelVis(t) {
-  const P = S.panel
-  if (P.shown) { const p = ARRIVE(seg(t, P.at + D.panelIn, P.at + D.panelIn + D.panelInDur)); return { v: p, s: lerp(0.94, 1, p), slide: lerp(10, 0, p), arriving: true } }
+  const P = S.panel, r = reduced()
+  if (P.shown) { const p = ARRIVE(seg(t, P.at + D.panelIn, P.at + D.panelIn + D.panelInDur)); return { v: p, s: r ? 1 : lerp(0.94, 1, p), slide: r ? 0 : lerp(10, 0, p), arriving: true } }
   const o = OUT(seg(t, P.at + D.panelOut[0], P.at + D.panelOut[1]))
-  return { v: P.from * (1 - o), s: lerp(1, 0.96, o), slide: 0, arriving: false }
+  return { v: P.from * (1 - o), s: r ? 1 : lerp(1, 0.96, o), slide: 0, arriving: false }
 }
-// the frame: docked, carried rigidly while dragged, then snapped and reshaped into a dock
-function frame(t) {
-  const d = S.drag, s = S.snap
-  if (d && d.active) return {
-    R: d.R, vertical: d.vertical, origin: `${d.off.x}px ${d.off.y}px`,
-    lift: ARRIVE(seg(t, d.downAt, d.downAt + 0.25)), tilt: 1.5 * INOUT(seg(t, d.startAt, d.startAt + 0.4)),
-  }
-  if (s) {
-    const p = TRAVEL(seg(t, s.at + 0.06, s.at + 0.06 + T.snapDur))
-    return {
-      R: { x: lerp(s.from.x, s.to.x, p), y: lerp(s.from.y, s.to.y, p), w: lerp(s.from.w, s.to.w, p), h: lerp(s.from.h, s.to.h, p) },
-      vertical: s.fromV === s.toV ? s.toV : (t >= s.at + 0.25 ? s.toV : s.fromV), origin: '50% 50%',
-      lift: s.lift0 * (1 - ARRIVE(seg(t, s.at, s.at + 0.5))), tilt: s.tilt0 * (1 - INOUT(seg(t, s.release, s.release + 0.35))),
-    }
-  }
-  return { R: ZONE[S.panel.zone], vertical: isV(S.panel.zone), origin: null, lift: 0, tilt: 0 }
-}
-const hoverAt = (i, t) => { const h = S.hover[i]; return lerp(h.from, h.on ? 1 : 0, INOUT(seg(t, h.at, h.at + 0.15))) }
+const fadeAt = (h, t) => lerp(h.from, h.on ? 1 : 0, INOUT(seg(t, h.at, h.at + 0.15)))
+function setOn(list, i, t) { list.forEach((h, k) => { const on = k === i; if (h.on !== on) { h.from = fadeAt(h, t); h.on = on; h.at = t } }) }
 const tipAt = (k, t) => { const s = S.tip[k]; if (!s.id) return 0; return s.outAt > s.at ? s.from * (1 - INOUT(seg(t, s.outAt, s.outAt + 0.12))) : INOUT(seg(t, s.at, s.at + 0.15)) }
-const slotIn = (R, vertical, i) => vertical ? { x: R.w / 2, y: slotV(i).y } : { x: slotH(i).x, y: R.h / 2 }
+// avatar slots, scaled to the shape so nothing pokes out mid-morph
+const alongOf = i => slotV(i).y // 44 + 46i, same in both orientations
+function cellPos(R, layoutV, i) {
+  return layoutV ? { x: R.w / 2, y: alongOf(i) * R.h / LONG } : { x: alongOf(i) * R.w / LONG, y: R.h / 2 }
+}
 
 /* ---------- actions ---------- */
-function collapse(t) { // click away: the app falls back behind the browser, the panel comes in
+function collapse(t) {
   S.app = { front: false, at: t, from: appVis(t).v }
-  S.panel = { ...S.panel, shown: true, at: t, from: 0 }
+  S.panel = { shown: true, at: t, from: 0 }
   if (!S.collapsedOnce) {
     S.collapsedOnce = true
     setTimeout(() => badge('design', 'ready'), D.ready * 1000)
@@ -491,208 +674,285 @@ function collapse(t) { // click away: the app falls back behind the browser, the
 function badge(id, kind) {
   if (S.badges[id] && !S.badges[id].clearAt) return
   const t = now(); S.badges[id] = { kind, at: t, clearAt: 0 }
-  WORK[id] = [[0, t]] // done working: it eases to still over 0.35s, as in the demo
+  WORK[id] = [[0, t]]
 }
 function clearBadge(id, t) { const b = S.badges[id]; if (b && !b.clearAt) b.clearAt = t }
-function open(i, t) { // click an avatar: it presses, the panel leaves, the app returns on that chat
-  const b = BOTS[i]
+function open(i, t) {
   S.press = { i, at: t }
-  S.panel = { ...S.panel, shown: false, at: t, from: panelVis(t).v }
+  S.panel = { shown: false, at: t, from: panelVis(t).v }
   S.app = { front: true, at: t, from: appVis(t).v }
-  hover(-1, t); hideTip(t)
-  openChat(b.id); clearBadge(b.id, t + D.panelOut[0])
+  hoverBar(-1, t)
+  openChat(BOTS[i].id); clearBadge(BOTS[i].id, t + D.panelOut[0])
 }
-function hover(i, t) {
-  S.hover.forEach((h, k) => { const on = k === i; if (h.on !== on) { h.from = hoverAt(k, t); h.on = on; h.at = t } })
-  if (i >= 0) showTip(BOTS[i].id, t); else hideTip(t)
-}
+function hoverBar(i, t) { setOn(S.hover, i, t); if (i >= 0) showTip(BOTS[i].id, t); else hideTip(t) }
 function showTip(id, t) {
   const cur = S.tip[S.tipActive]
   if (cur.id === id && cur.outAt < cur.at) return
   if (cur.id && cur.outAt < cur.at) { cur.from = tipAt(S.tipActive, t); cur.outAt = t }
-  // reuse a tooltip only once it has fully faded (else the one closest to gone)
   let k = -1, least = Infinity
   S.tip.forEach((st, j) => { if (j === S.tipActive) return; const v = tipAt(j, t); if (v < least) { least = v; k = j } })
   S.tipActive = k
-  S.tip[S.tipActive] = { id, at: t, outAt: -NEVER, from: 0 }
-  const b = BOTS.find(x => x.id === id), el = tips[S.tipActive]
+  S.tip[k] = { id, at: t, outAt: -NEVER, from: 0 }
+  const b = BOTS.find(x => x.id === id), el = tips[k]
   el.querySelector('.tn').textContent = b.name; el.querySelector('.l').textContent = b.line
 }
 function hideTip(t) { const cur = S.tip[S.tipActive]; if (cur.id && cur.outAt < cur.at) { cur.from = tipAt(S.tipActive, t); cur.outAt = t } }
 
+/* ---------- eyes that follow the cursor (sidebar row or bar avatar under the pointer) ---------- */
+const eyeState = new WeakMap()
+let lastT = now()
+function poseWithGaze(svg, t, dt, follow) {
+  const p = pose(svg.dataset.bot, t)
+  if (reduced()) { p.y = 0; p.r = 0; p.ex = 0; p.ey = 0; p.blink = 1; p.sx = 1 }
+  let e = eyeState.get(svg); if (!e) eyeState.set(svg, e = { x: 0, y: 0, w: 0 })
+  let tx = 0, ty = 0
+  if (follow && S.pointer) {
+    const r = svg.getBoundingClientRect(), cx = (r.left + r.width / 2) / fitScale, cy = (r.top + r.height / 2) / fitScale
+    const dx = S.pointer.x - cx, dy = S.pointer.y - cy, d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / 14)
+    tx = dx / d * m * 2.6; ty = dy / d * m * 1.8
+  }
+  const k = reduced() ? 1 : 1 - Math.exp(-dt / 0.07) // eyes settle in ~0.2s; back to centre on leave
+  e.x += (tx - e.x) * k; e.y += (ty - e.y) * k; e.w += ((follow ? 1 : 0) - e.w) * k
+  p.ex = lerp(p.ex, e.x, e.w); p.ey = lerp(p.ey, e.y, e.w)
+  applyPose(svg, p)
+}
+
 /* ---------- render ---------- */
 let fitScale = 1
+const MENUS = { app: '<b>Grok Bot</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span>', chrome: '<b>Chrome</b><span>File</span><span>Edit</span><span>View</span><span>History</span><span>Bookmarks</span><span>Profiles</span><span>Tab</span><span>Window</span><span>Help</span>' }
+let menusFor = null
 function render() {
-  const t = now()
-  // which window is in front
+  const t = now(), dt = Math.min(0.05, t - lastT); lastT = t
   const A = appVis(t)
   app.style.opacity = A.v.toFixed(3)
   app.style.transform = `scale(${A.s.toFixed(4)})`
   app.style.pointerEvents = A.v > 0.5 ? 'auto' : 'none'
   const appFront = A.v > 0.5
   browser.classList.toggle('dim', appFront); app.classList.toggle('dim', !appFront)
-  $('appname').textContent = appFront ? 'Grok Bot' : 'Browser'
-  document.querySelectorAll('#app .av').forEach(svg => applyPose(svg, pose(svg.dataset.bot, t)))
+  const mf = appFront ? 'app' : 'chrome'; if (menusFor !== mf) { menusFor = mf; $('menus').innerHTML = MENUS[mf] }
+
+  // sidebar rows: hover fill, and the hovered row's bot watches the cursor
+  const rows = [...$('sb').children]
+  rows.forEach((row, i) => { if (!row.classList.contains('on')) row.style.background = `rgba(255,255,255,${(0.045 * fadeAt(S.rows[i], t)).toFixed(4)})`; else row.style.background = '' })
+  rows.forEach((row, i) => poseWithGaze(row.querySelector('.av'), t, dt, S.rows[i].on))
+  document.querySelectorAll('#chead .av').forEach(svg => poseWithGaze(svg, t, dt, false))
 
   // ---- the panel ----
-  const P = panelVis(t), F = frame(t), R = F.R, zone = S.panel.zone, edge = EDGE[zone]
-  fp.style.opacity = P.v.toFixed(3); fp.style.display = P.v <= 0.001 ? 'none' : 'block'
+  const P = panelVis(t), F = barFrame(t), R = F.R, zone = bar.zone, edge = EDGE[zone]
+  let fadeK = 1
+  if (bar.mode === 'fade') { const f = bar.fade; fadeK = t < f.at + 0.08 ? 1 - seg(t, f.at, f.at + 0.08) : seg(t, f.at + 0.08, f.at + 0.2); if (t > f.at + 0.2) { bar.mode = 'rest'; bar.fade = null } }
+  const vis = P.v * fadeK
+  fp.style.opacity = vis.toFixed(3); fp.style.display = vis <= 0.001 && !(bar.mode === 'fade') ? 'none' : 'block'
+  if (P.v <= 0.001) fp.style.display = 'none'
   fp.style.pointerEvents = S.panel.shown && P.v > 0.5 ? 'auto' : 'none'
-  fp.style.left = R.x + 'px'; fp.style.top = R.y + 'px'; fp.style.width = R.w + 'px'; fp.style.height = R.h + 'px'
+  fp.style.width = R.w + 'px'; fp.style.height = R.h + 'px'
   fp.style.transformOrigin = F.origin || edge.o
   const slide = P.arriving ? P.slide : 0
-  fp.style.transform = `scale(${(P.s * (1 + 0.03 * F.lift)).toFixed(4)}) rotate(${F.tilt.toFixed(2)}deg) translate(${(slide * edge.dx).toFixed(2)}px, ${(slide * edge.dy).toFixed(2)}px)`
+  fp.style.transform = `translate(${R.x.toFixed(2)}px, ${R.y.toFixed(2)}px) scale(${(P.s * (1 + 0.03 * F.lift)).toFixed(4)}) rotate(${F.tilt.toFixed(2)}deg) translate(${(slide * edge.dx).toFixed(2)}px, ${(slide * edge.dy).toFixed(2)}px)`
   fp.querySelector('.surf').style.boxShadow = `0 0 0 1px rgba(255,255,255,.09) inset, 0 0 0 .5px rgba(0,0,0,.6), 0 ${10 + 14 * F.lift}px ${28 + 22 * F.lift}px -6px rgba(0,0,0,${.42 + .06 * F.lift}), 0 ${3 + 4 * F.lift}px ${8 + 6 * F.lift}px -2px rgba(0,0,0,.28)`
 
-  // reshaping column <-> row: avatars leave in reading order, the shape morphs, they land in reading order
-  const s = S.snap, reshaping = !!s && s.fromV !== s.toV, switched = reshaping && t >= s.at + 0.25
-  if (s && t > s.at + 1.3) S.snap = null
-
-  // the handle: top of the column, left end of the row; fades across the morph
-  const hpos = F.vertical ? { x: R.w / 2, y: HANDLE_V.y } : { x: HANDLE_H.x, y: R.h / 2 }
-  handle.style.left = hpos.x + 'px'; handle.style.top = hpos.y + 'px'
-  handle.style.transform = `rotate(${F.vertical ? 0 : 90}deg)`
-  handle.style.opacity = !reshaping ? 1 : (switched ? ARRIVE(seg(t, s.at + 0.28, s.at + 0.6)) : 1 - OUT(seg(t, s.at, s.at + 0.14)))
-  handle.style.background = S.handleHot || (S.drag && S.drag.active) ? '#8a8a8a' : '#4d4d4d'
+  // the reshape: avatars leave, the layout switches halfway, they land; all inside MORPH + 0.1s (< 300ms)
+  const m = bar.morph, flipping = !reduced() && t < m.at + 0.3 && m.from !== m.to
+  const layoutV = F.mm < 0.5
+  const hp = layoutV ? { x: R.w / 2, y: HANDLE_V.y } : { x: HANDLE_H.x, y: R.h / 2 }
+  handle.style.left = hp.x + 'px'; handle.style.top = hp.y + 'px'
+  handle.style.transform = `rotate(${layoutV ? 0 : 90}deg)`
+  handle.style.opacity = !flipping ? 1 : (t < m.at + 0.09 ? 1 - INOUT(seg(t, m.at, m.at + 0.08)) : ARRIVE(seg(t, m.at + 0.1, m.at + 0.22)))
+  handle.style.background = S.handleHot || bar.mode === 'drag' ? '#8a8a8a' : '#4d4d4d'
+  Object.assign(griphit.style, layoutV ? { left: '0px', top: '-23px', width: R.w + 'px', height: '23px' } : { left: '-23px', top: '0px', width: '23px', height: R.h + 'px' })
 
   BOTS.forEach((b, i) => {
-    const c = cells[i], slot = slotIn(R, F.vertical, i)
-    c.style.left = slot.x + 'px'; c.style.top = slot.y + 'px'
+    const c = cells[i], pos = cellPos(R, layoutV, i)
+    c.style.left = pos.x + 'px'; c.style.top = pos.y + 'px'
     let snapVis = 1, snapScale = 1, snapD = 0
-    if (reshaping) {
-      const lo = OUT(seg(t, s.at + i * 0.025, s.at + i * 0.025 + 0.12))
-      const la = ARRIVE(seg(t, s.at + 0.3 + i * T.stagger, s.at + 0.3 + i * T.stagger + 0.45))
+    if (flipping) {
+      // leave together (INOUT, 80ms), switch at 90ms, land in reading order (10ms apart), done by 280ms
+      const switched = t >= m.at + 0.09
+      const lo = INOUT(seg(t, m.at, m.at + 0.08))
+      const la = ARRIVE(seg(t, m.at + 0.1 + i * 0.01, m.at + 0.1 + i * 0.01 + 0.13))
       snapVis = switched ? la : 1 - lo; snapScale = switched ? lerp(0.7, 1, la) : lerp(1, 0.7, lo); snapD = switched ? lerp(-6, 0, la) : 0
     }
     const ap = P.arriving ? ARRIVE(seg(t, S.panel.at + D.panelIn + 0.1 + i * 0.06, S.panel.at + D.panelIn + 0.6 + i * 0.06)) : 1
     c.style.opacity = ap * snapVis
     const svg = c.querySelector('.av')
-    applyPose(svg, pose(b.id, t))
+    poseWithGaze(svg, t, dt, S.hover[i].on && bar.mode !== 'drag')
     let press = 1
     const pr = S.press
-    if (pr.i === i && t >= pr.at && t < pr.at + 0.3) press = t < pr.at + 0.08 ? lerp(1, 0.92, seg(t, pr.at, pr.at + 0.08)) : lerp(0.92, 1, RELEASE(seg(t, pr.at + 0.08, pr.at + 0.3)))
-    const dx = F.vertical ? 0 : snapD, dy = (F.vertical ? snapD : 0) + lerp(5, 0, ap)
+    if (!reduced() && pr.i === i && t >= pr.at && t < pr.at + 0.3) press = t < pr.at + 0.08 ? lerp(1, 0.92, seg(t, pr.at, pr.at + 0.08)) : lerp(0.92, 1, RELEASE(seg(t, pr.at + 0.08, pr.at + 0.3)))
+    const rise = reduced() ? 0 : lerp(5, 0, ap)
+    const dx = layoutV ? 0 : snapD, dy = (layoutV ? snapD : 0) + rise
     svg.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) scale(${(snapScale * press).toFixed(3)})`
-    // badges: scale in from 0.6 and fade, no overshoot; leave the same way when cleared
     const bd = c.querySelector('.badge'), st = S.badges[b.id]
     if (st) {
       bd.className = 'badge ' + st.kind
       const bp = ARRIVE(seg(t, st.at + 0.15, st.at + 0.5)), cp = st.clearAt ? OUT(seg(t, st.clearAt, st.clearAt + 0.25)) : 0
-      bd.style.opacity = (bp * (1 - cp)).toFixed(3); bd.style.transform = `scale(${lerp(lerp(0.6, 1, bp), 0.6, cp).toFixed(3)})`
+      bd.style.opacity = (bp * (1 - cp)).toFixed(3); bd.style.transform = reduced() ? '' : `scale(${lerp(lerp(0.6, 1, bp), 0.6, cp).toFixed(3)})`
     } else bd.style.opacity = 0
-    // hover fill, as quick as the real product (150ms)
-    const hv = hoverAt(i, t)
+    const hv = fadeAt(S.hover[i], t)
     c.style.background = `rgba(255,255,255,${(0.085 * hv).toFixed(3)})`
     bd.style.boxShadow = `0 0 0 2.5px ${hv > 0.5 ? '#232323' : '#0e0e0e'}`
   })
 
-  // tooltip: one name and the latest line beside the hovered avatar, away from the dock edge,
-  // a 4px rise and a 150ms fade. Two of them, so one can fade out while the next fades in.
   tips.forEach((el, k) => {
-    const st = S.tip[k], tv = tipAt(k, t) * P.v
+    const st = S.tip[k], tv = tipAt(k, t) * vis
     el.style.display = st.id && tv > 0.001 ? 'block' : 'none'
     if (!st.id || tv <= 0.001) return
-    const i = BOTS.findIndex(x => x.id === st.id), slot = slotIn(R, F.vertical, i), cx = R.x + slot.x, cy = R.y + slot.y
+    const i = BOTS.findIndex(x => x.id === st.id), pos = cellPos(R, layoutV, i), cx = R.x + pos.x, cy = R.y + pos.y
     const b = S.badges[st.id], dot = el.querySelector('.n i')
     dot.style.display = b && !b.clearAt ? 'block' : 'none'
     if (b) dot.style.background = b.kind === 'needs' ? 'var(--needs)' : 'var(--ready)'
-    const th = el.offsetHeight, tw = el.offsetWidth, rise = lerp(4, 0, tv)
-    let x = cx - 22, y = R.y - 8 - th + rise                        // bottom dock: above (as in the demo)
+    const th = el.offsetHeight, tw = el.offsetWidth, rise = reduced() ? 0 : lerp(4, 0, tv)
+    let x = cx - 22, y = R.y - 8 - th + rise
     if (zone === 'top') y = R.y + R.h + 8 - rise
     if (zone === 'right') { x = R.x - 8 - tw + rise; y = cy - 22 }
     if (zone === 'left') { x = R.x + R.w + 8 - rise; y = cy - 22 }
     el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.opacity = tv.toFixed(3)
   })
+  window.__bar = { R, mm: F.mm, mode: bar.mode, zone: bar.zone, vert: bar.vert, lift: F.lift, tilt: F.tilt, vis, extra: visualExtra(R, F.lift, F.tilt) }
   requestAnimationFrame(render)
 }
 
 /* ---------- input ---------- */
 const stage = e => ({ x: e.clientX / fitScale, y: e.clientY / fitScale })
-function fit() { // keep the 1440 x 900 scene whole in smaller windows; otherwise untouched
+function fit() {
   fitScale = Math.min(1, innerWidth / 1440, innerHeight / 900)
   desk.style.transformOrigin = '0 0'; desk.style.transform = fitScale < 1 ? `scale(${fitScale})` : ''
 }
 addEventListener('resize', fit); fit()
+addEventListener('pointermove', e => { S.pointer = stage(e) })
 
-// click anywhere outside the app = click away to the browser
 desk.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || e.target.closest('#fp') || e.target.closest('#app')) return
+  if (e.button !== 0 || e.target.closest('#fp') || e.target.closest('#app') || e.target.closest('#dock') || e.target.closest('#mb')) return
   if (S.app.front && appVis(now()).v > 0.5) collapse(now())
 })
-// switching chats inside the app
 $('sb').addEventListener('click', e => {
   const rows = [...$('sb').children], i = rows.indexOf(e.target.closest('.sbrow'))
   if (i >= 0) { openChat(BOTS[i].id); clearBadge(BOTS[i].id, now()) }
 })
+$('sb').addEventListener('pointermove', e => { const rows = [...$('sb').children]; setOn(S.rows, rows.indexOf(e.target.closest('.sbrow')), now()) })
+$('sb').addEventListener('pointerleave', () => setOn(S.rows, -1, now()))
 
-function cellUnder(p, t) { // hit-test the avatars from the current frame geometry
-  const { R, vertical } = frame(t)
-  for (let i = 0; i < BOTS.length; i++) { const s = slotIn(R, vertical, i); if (Math.abs(p.x - R.x - s.x) <= CELL / 2 && Math.abs(p.y - R.y - s.y) <= CELL / 2) return i }
-  return -1
+// hit-testing in bar-local along/cross coordinates; targets tile the bar with no dead gaps,
+// avatars get the full 46px pitch and the full thickness, the handle gets 44 x 44 (part of it
+// outside the panel, via #griphit)
+function hitTest(p) {
+  const F = lastFrame || barFrame(now()), R = F.R, layoutV = F.mm < 0.5
+  const lx = p.x - R.x, ly = p.y - R.y, len = layoutV ? R.h : R.w, thick = layoutV ? R.w : R.h
+  const al = layoutV ? ly : lx, cr = layoutV ? lx : ly
+  if (cr < 0 || cr > thick || al < -23 || al > len) return null
+  const k = len / LONG, pitch = (CELL + GAP) * k, first = alongOf(0) * k - pitch / 2
+  const hit = { a: al / len, c: cr / thick }
+  if (al < first) return { kind: 'handle', ...hit }
+  const i = Math.min(BOTS.length - 1, Math.floor((al - first) / pitch))
+  return { kind: 'cell', i, ...hit }
 }
-function onHandle(p, t) {
-  const { R, vertical } = frame(t), h = vertical ? { x: R.w / 2, y: HANDLE_V.y } : { x: HANDLE_H.x, y: R.h / 2 }
-  return Math.abs(p.x - R.x - h.x) <= (vertical ? 16 : 10) && Math.abs(p.y - R.y - h.y) <= (vertical ? 10 : 16)
-}
+
 let down = null
 fp.addEventListener('pointerdown', e => {
   if (e.button !== 0) return
-  const t = now(), p = stage(e)
-  down = { p, t, cell: cellUnder(p, t), id: e.pointerId }
+  const t = now(), p = stage(e), h = hitTest(p)
+  if (!h) return
+  down = { p, t, h, id: e.pointerId }
   fp.setPointerCapture(e.pointerId)
+  // grabbing mid-animation: freeze it where it is now and carry on from there
+  if (bar.mode === 'spring' || bar.mode === 'fade') {
+    const F = lastFrame, mm = F.mm
+    bar.mode = 'rest'; bar.spring = null; bar.fade = null
+    down.grabbedRect = F.R; down.mm = mm
+  }
 })
 fp.addEventListener('pointermove', e => {
   const t = now(), p = stage(e)
-  if (down && !S.drag && Math.hypot(p.x - down.p.x, p.y - down.p.y) > 4) {
-    // pick it up where the pointer took it, rigidly, keeping its shape
-    const F = frame(t)
-    S.snap = null
-    S.drag = { active: true, downAt: down.t, startAt: t, off: { x: down.p.x - F.R.x, y: down.p.y - F.R.y }, R: { ...F.R }, vertical: F.vertical, samples: [] }
-    hover(-1, t)
+  if (down && bar.mode !== 'drag') {
+    const slop = down.h.kind === 'cell' ? SLOP_AVATAR : SLOP_HANDLE
+    if (Math.hypot(p.x - down.p.x, p.y - down.p.y) >= slop) {
+      // pick it up exactly where the pointer took it (feature-relative, so a mid-morph shape is fine)
+      bar.mode = 'drag'
+      bar.drag = { a: down.h.a, c: down.h.c, pointer: p, downAt: down.t, startAt: t, samples: [{ t, x: p.x, y: p.y }] }
+      hoverBar(-1, t); S.handleHot = false
+    }
   }
-  if (S.drag) {
-    const d = S.drag
-    d.R = { ...d.R, x: p.x - d.off.x, y: p.y - d.off.y }
-    d.samples.push({ t, x: p.x, y: p.y }); while (d.samples.length > 2 && t - d.samples[0].t > 0.1) d.samples.shift()
+  if (bar.mode === 'drag' && down) {
+    const d = bar.drag
+    d.pointer = p
+    d.samples.push({ t, x: p.x, y: p.y }); while (d.samples.length > 2 && t - d.samples[0].t > 0.08) d.samples.shift()
+    // orientation follows the nearest edge of the pointer, with hysteresis (enter/exit 40px apart)
+    const dV = Math.min(p.x - VIS.x0, VIS.x1 - p.x), dH = Math.min(p.y - VIS.y0, VIS.y1 - p.y)
+    if (bar.vert && dH < dV - HYST) startMorph(t, false)
+    else if (!bar.vert && dV < dH - HYST) startMorph(t, true)
     document.documentElement.style.cursor = 'grabbing'
     return
   }
   if (!down) {
-    const i = cellUnder(p, t), hot = onHandle(p, t)
-    S.handleHot = hot; fp.style.cursor = hot ? 'grab' : ''
-    const cur = S.hover.findIndex(h => h.on)
-    if (i !== cur) hover(i, t)
+    const h = hitTest(p)
+    S.handleHot = !!h && h.kind === 'handle'; fp.style.cursor = S.handleHot ? 'grab' : ''
+    const i = h && h.kind === 'cell' ? h.i : -1, cur = S.hover.findIndex(x => x.on)
+    if (i !== cur) hoverBar(i, t)
   }
 })
-fp.addEventListener('pointerleave', () => { if (!down) { S.handleHot = false; hover(-1, now()) } })
+fp.addEventListener('pointerleave', () => { if (!down) { S.handleHot = false; hoverBar(-1, now()) } })
+
 function release(e) {
   if (!down || e.pointerId !== down.id) return
-  const t = now(), d = S.drag, wasDown = down
+  const t = now(), wasDown = down
   down = null
   document.documentElement.style.cursor = ''
-  if (d) {
-    // throw: the nearest dock to where the panel is heading
-    const a = d.samples[0], b = d.samples[d.samples.length - 1], dt = b && a && b.t > a.t ? b.t - a.t : 1
-    const v = b && a ? { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt } : { x: 0, y: 0 }
-    const c = { x: d.R.x + d.R.w / 2 + v.x * 0.12, y: d.R.y + d.R.h / 2 + v.y * 0.12 }
-    let best = 'right', bd = Infinity
-    for (const z of Object.keys(ZONE)) {
-      const Z = ZONE[z], zx = Z.x + Z.w / 2, zy = Z.y + Z.h / 2
-      const dist = isV(z) ? Math.abs(c.x - zx) + 0.35 * Math.abs(c.y - zy) : Math.abs(c.y - zy) + 0.35 * Math.abs(c.x - zx)
-      if (dist < bd) { bd = dist; best = z }
+  if (bar.mode === 'drag') {
+    const d = bar.drag, F = barFrame(t)
+    const a = d.samples[0], b = d.samples[d.samples.length - 1], span = b.t - a.t
+    const v = span > 0.005 && t - b.t < 0.05 ? { x: (b.x - a.x) / span, y: (b.y - a.y) / span } : { x: 0, y: 0 }
+    // Apple's momentum projection (WWDC18): where would it coast to with r = 0.998?
+    const C = { x: F.R.x + F.R.w / 2, y: F.R.y + F.R.h / 2 }, Pj = { x: C.x + v.x * PROJ_K, y: C.y + v.y * PROJ_K }
+    const dist = { left: Pj.x - VIS.x0, right: VIS.x1 - Pj.x, top: Pj.y - VIS.y0, bottom: VIS.y1 - Pj.y }
+    const side = Object.keys(dist).reduce((m, k) => dist[k] < dist[m] ? k : m, 'left')
+    bar.zone = side
+    window.__lastRelease = { v, C, Pj, side }
+    if (reduced()) {
+      bar.mode = 'fade'; bar.fade = { at: t, from: F.R }; bar.drag = null
+      return
     }
-    const F = frame(t)
-    S.snap = { release: t, at: t + D.snapDelay, from: { ...d.R }, to: ZONE[best], fromV: d.vertical, toV: isV(best), lift0: F.lift, tilt0: F.tilt }
-    S.panel.zone = best
-    S.drag = null
-  } else if (wasDown.cell >= 0 && wasDown.cell === cellUnder(stage(e), t)) open(wasDown.cell, t)
+    startMorph(t, isV(side))
+    const T0 = ZONE[side], A0 = sidePoint(F.R, side), A1 = sidePoint(T0, side)
+    bar.spring = { t0: t, side, ax: { x0: A0.x, v0: v.x, to: A1.x }, ay: { x0: A0.y, v0: v.y, to: A1.y } }
+    bar.liftFrom = F.lift; bar.tiltFrom = F.tilt; bar.liftAt = t
+    bar.mode = 'spring'; bar.drag = null
+  } else if (wasDown.h.kind === 'cell') {
+    const h = hitTest(stage(e))
+    if (h && h.kind === 'cell' && h.i === wasDown.h.i) open(wasDown.h.i, t)
+    if (wasDown.grabbedRect) { // it was mid-flight and only clicked: let it finish settling
+      const side = bar.zone, A0 = sidePoint(wasDown.grabbedRect, side), A1 = sidePoint(ZONE[side], side)
+      bar.spring = { t0: t, side, ax: { x0: A0.x, v0: 0, to: A1.x }, ay: { x0: A0.y, v0: 0, to: A1.y } }; bar.mode = 'spring'
+    }
+  } else if (wasDown.grabbedRect) {
+    const side = bar.zone, A0 = sidePoint(wasDown.grabbedRect, side), A1 = sidePoint(ZONE[side], side)
+    bar.spring = { t0: t, side, ax: { x0: A0.x, v0: 0, to: A1.x }, ay: { x0: A0.y, v0: 0, to: A1.y } }; bar.mode = 'spring'
+  }
 }
 fp.addEventListener('pointerup', release)
 fp.addEventListener('pointercancel', release)
 
+// a pressed-but-not-yet-dragged grab mid-flight holds the bar where it was caught
+const _bf = barFrame
+barFrame = function (t) {
+  if (down && down.grabbedRect && bar.mode === 'rest') {
+    const mm = morphAt(t), { w, h } = sizeAt(mm)
+    const f = featureOffset(down.h, w, h, mm), R = { x: down.p.x - f.x, y: down.p.y - f.y, w, h }
+    return lastFrame = { R: clampVis(R), mm, lift: 0, tilt: 0, origin: null }
+  }
+  return _bf(t)
+}
+
+/* ---------- live clock, like the menu bar ---------- */
+function tickClock() {
+  const d = new Date()
+  const day = d.toLocaleDateString('en-US', { weekday: 'short' }), md = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  $('clock').textContent = `${day} ${md}  ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+}
+tickClock(); setInterval(tickClock, 1000)
+
 openChat('research')
 app.style.zIndex = 5
-window.S = S // for poking at state from the console
+window.S = S; window.bar = bar
 requestAnimationFrame(render)
 
 </script>

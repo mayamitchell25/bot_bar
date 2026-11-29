@@ -1,88 +1,61 @@
-// Drives the live index.html with real mouse input in headless Chrome, samples every animated
-// element each frame, and reports any single-frame cut. Also saves a still of each state.
+// Drives the live index.html with real mouse input in headless Chrome and checks the rules:
+// no single-frame cuts, flicks land on the projected edge, no orientation flicker near a
+// corner, the bar never leaves the visible desktop (drag past every edge, both orientations,
+// every frame of the drop and the morph), grabbing mid-animation doesn't jump, small jiggles
+// don't start drags, reduced motion has no travel, eye-follow and row hover set and clear.
 //   npm run dev  ->  node scripts/live-check.mjs [url] [outDir]
 import { chromium } from "playwright-core";
 const URL = process.argv[2] ?? "http://localhost:5173/";
 const OUT = process.argv[3] ?? "recordings";
+const VIS = { x0: 0, y0: 33, x1: 1440, y1: 809 };
 const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--window-size=1440,900"] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
-await page.addInitScript(() => {
-  const F = (window.__frames = []);
-  const M = (window.__marks = []);
-  window.__mark = (l) => M.push({ t: performance.now(), l });
-  const vis = (el) => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.display === "none") return 0; o *= +cs.opacity; } return o; };
-  const loop = (t) => {
-    const s = {};
-    const add = (id, el) => { if (!el) return; const r = el.getBoundingClientRect(); s[id] = { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, o: vis(el) }; };
-    add("app", document.getElementById("app"));
-    add("panel", document.querySelector("#fp .surf"));
-    add("handle", document.getElementById("handle"));
-    document.querySelectorAll("#cells .cell").forEach((c, i) => { add("cell" + i, c.querySelector(".av")); add("badge" + i, c.querySelector(".badge")); });
-    document.querySelectorAll(".tip").forEach((el, i) => add("tip" + i, el));
-    F.push({ t, s });
+const results = [];
+const check = (name, ok, detail = "") => { results.push({ name, ok, detail }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  " + detail : ""}`); };
+
+async function newPage(opts = {}, query = "") {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: opts.reduced ? "reduce" : "no-preference" });
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on("pageerror", (e) => page.errors.push(e.message));
+  await page.addInitScript(() => {
+    const F = (window.__frames = []);
+    const M = (window.__marks = []);
+    window.__mark = (l) => M.push({ t: performance.now(), l });
+    const vis = (el) => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.display === "none") return 0; o *= +cs.opacity; } return o; };
+    const loop = (t) => {
+      const s = {};
+      const add = (id, el) => { if (!el) return; const r = el.getBoundingClientRect(); s[id] = { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top, r: r.right, b: r.bottom, o: vis(el) }; };
+      add("app", document.getElementById("app"));
+      add("panel", document.querySelector("#fp .surf"));
+      document.querySelectorAll("#cells .cell").forEach((c, i) => { add("cell" + i, c.querySelector(".av")); add("badge" + i, c.querySelector(".badge")); });
+      document.querySelectorAll(".tip").forEach((el, i) => add("tip" + i, el));
+      F.push({ t, s, bar: window.__bar ? { ...window.__bar, R: { ...window.__bar.R } } : null, appT: document.getElementById("app").style.transform });
+      requestAnimationFrame(loop);
+    };
     requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
-});
-await page.goto(URL);
-await page.waitForTimeout(800);
-const mark = (l) => page.evaluate((l) => window.__mark(l), l);
-const shot = (n) => page.screenshot({ path: `${OUT}/live-${n}.png` });
-const center = (sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
-const cell = (i) => center(`#cells .cell:nth-child(${i + 1}) .av`);
-await shot("app");
-
-await page.mouse.move(760, 610);
-await page.mouse.move(1262, 452, { steps: 20 });
-await mark("click-away"); await page.mouse.down(); await page.mouse.up();
-await page.waitForTimeout(3600);
-await shot("vbar");
-let c = await cell(3);
-await mark("hover-concierge"); await page.mouse.move(c.x, c.y, { steps: 8 });
-await page.waitForTimeout(500); await shot("vtip");
-c = await cell(2);
-await mark("hover-design"); await page.mouse.move(c.x, c.y, { steps: 6 });
-await page.waitForTimeout(500);
-const h = await center("#handle");
-await page.mouse.move(h.x, h.y, { steps: 6 }); await page.waitForTimeout(200);
-await mark("grab"); await page.mouse.down();
-await page.mouse.move(1100, 520, { steps: 15 }); await page.mouse.move(930, 760, { steps: 15 });
-await mark("release"); await page.mouse.up();
-await page.waitForTimeout(1300);
-await page.mouse.move(700, 600, { steps: 5 });
-await shot("hbar");
-c = await cell(3);
-await mark("hover-concierge-h"); await page.mouse.move(c.x + 7, c.y + 8, { steps: 8 });
-await page.waitForTimeout(500); await shot("htip-concierge");
-c = await cell(2);
-await mark("hover-design-h"); await page.mouse.move(c.x + 7, c.y + 8, { steps: 6 });
-await page.waitForTimeout(500); await shot("htip-design");
-await mark("click-design"); await page.mouse.down(); await page.mouse.up();
-await page.waitForTimeout(1200); await shot("app-design");
-// throw it back to the right, then to the left and top
-for (const [label, to] of [["throw-right", [1350, 420]], ["throw-left", [80, 450]], ["throw-top", [720, 90]]]) {
-  if (label === "throw-right") { await page.mouse.move(400, 300); await mark("click-away-2"); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(1400); }
-  const g = await center("#handle");
-  await page.mouse.move(g.x, g.y, { steps: 4 }); await page.mouse.down();
-  await page.mouse.move(to[0], to[1], { steps: 20 }); await mark(label); await page.mouse.up();
-  await page.waitForTimeout(1300);
+  });
+  await page.goto(URL + query);
+  await page.waitForTimeout(700);
+  return page;
 }
-await shot("top");
+const mark = (page, l) => page.evaluate((l) => window.__mark(l), l);
+const barState = (page) => page.evaluate(() => ({ ...window.__bar, R: { ...window.__bar.R } }));
+const frames = (page) => page.evaluate(() => window.__frames.map((f) => ({ t: f.t, s: f.s, bar: f.bar, appT: f.appT })));
+const marks = (page) => page.evaluate(() => window.__marks);
+const handlePt = async (page) => { const b = await barState(page), R = b.R, v = b.mm < 0.5; return v ? { x: R.x + R.w / 2, y: R.y + 13 } : { x: R.x + 13, y: R.y + R.h / 2 }; };
+const cellPt = async (page, i) => page.evaluate((i) => { const r = document.querySelectorAll("#cells .cell .av")[i].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, i);
+const settle = (page, ms = 700) => page.waitForTimeout(ms);
+async function collapseApp(page) { await page.mouse.move(1300, 600); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(1500); }
 
-const { frames, marks } = await page.evaluate(() => ({ frames: window.__frames, marks: window.__marks }));
-await browser.close();
-
-// A cut = one frame doing >40% of an element's total change in a window, or a visible pop in/out.
-function analyse(fs) {
+// single-frame cut analysis (same rule as before)
+function cuts(fs) {
   const issues = [], ids = new Set(); fs.forEach((f) => Object.keys(f.s).forEach((k) => ids.add(k)));
   for (const id of ids) {
     const st = [];
     for (let i = 1; i < fs.length; i++) {
       const p = fs[i - 1].s[id], q = fs[i].s[id], dt = fs[i].t - fs[i - 1].t;
       if (dt > 40 || !p || !q) continue;
-      if (p.o < 0.02 && q.o > 0.5) issues.push(`${id} pops in (${q.o.toFixed(2)})`);
+      if (p.o < 0.02 && q.o > 0.5) issues.push(`${id} pops in`);
       if (p.o > 0.5 && q.o < 0.02) issues.push(`${id} pops out`);
       const v = Math.max(p.o, q.o) > 0.15;
       st.push({ d: v ? Math.hypot(q.x - p.x, q.y - p.y) : 0, ds: v ? Math.max(Math.abs(q.w - p.w), Math.abs(q.h - p.h)) : 0, dop: Math.abs(q.o - p.o) });
@@ -96,13 +69,176 @@ function analyse(fs) {
   }
   return issues;
 }
-let total = 0;
-for (const m of marks) {
-  const fs = frames.filter((f) => f.t >= m.t && f.t <= m.t + 1300);
-  const pointerDriven = m.l === "grab"; // the panel follows the mouse 1:1 while held
-  const issues = pointerDriven ? [] : analyse(fs);
-  total += issues.length;
-  console.log(`${m.l.padEnd(20)} frames=${fs.length} cuts=${issues.length}${issues.length ? "\n   " + issues.join("\n   ") : ""}`);
+const outside = (s) => s && s.o > 0.01 && (s.l < VIS.x0 - 0.5 || s.t < VIS.y0 - 0.5 || s.r > VIS.x1 + 0.5 || s.b > VIS.y1 + 0.5);
+
+/* ---------- 1. motion has no cuts; stills of each state ---------- */
+{
+  const page = await newPage();
+  await page.screenshot({ path: `${OUT}/live-app.png` });
+  await page.mouse.move(1300, 600); await mark(page, "click-away"); await page.mouse.down(); await page.mouse.up();
+  await page.waitForTimeout(3600); await page.screenshot({ path: `${OUT}/live-vbar.png` });
+  let c = await cellPt(page, 3); await mark(page, "hover"); await page.mouse.move(c.x + 7, c.y + 8, { steps: 6 }); await settle(page, 500);
+  await page.screenshot({ path: `${OUT}/live-vtip.png` });
+  const h = await handlePt(page); await page.mouse.move(h.x, h.y, { steps: 4 }); await page.mouse.down();
+  await page.mouse.move(1000, 600, { steps: 12 }); await page.mouse.move(760, 740, { steps: 12 }); await mark(page, "drop"); await page.mouse.up();
+  await settle(page, 900); await page.mouse.move(600, 500);
+  await page.screenshot({ path: `${OUT}/live-hbar.png` });
+  c = await cellPt(page, 3); await page.mouse.move(c.x + 7, c.y + 8, { steps: 6 }); await settle(page, 500); await page.screenshot({ path: `${OUT}/live-htip-concierge.png` });
+  c = await cellPt(page, 2); await page.mouse.move(c.x + 7, c.y + 8, { steps: 6 }); await settle(page, 500); await page.screenshot({ path: `${OUT}/live-htip-design.png` });
+  await mark(page, "open"); await page.mouse.down(); await page.mouse.up(); await settle(page, 1000);
+  await page.screenshot({ path: `${OUT}/live-app-design.png` });
+  const fs = await frames(page), ms = await marks(page);
+  for (const m of ms) { const is = cuts(fs.filter((f) => f.t >= m.t && f.t <= m.t + 1200)); check(`no cuts: ${m.l}`, !is.length, is.slice(0, 4).join("; ")); }
+  // drop timing: settled within 300ms of release
+  const rel = ms.find((m) => m.l === "drop").t, after = fs.filter((f) => f.t >= rel && f.bar);
+  const restAt = after.find((f) => f.bar.mode === "rest");
+  const fin = after[after.length - 1].bar.R;
+  const near = after.find((f) => Math.abs(f.bar.R.x - fin.x) < 2 && Math.abs(f.bar.R.y - fin.y) < 2 && Math.abs(f.bar.R.w - fin.w) < 1 && Math.abs(f.bar.R.h - fin.h) < 1);
+  check("drop + orientation flip settle under 300ms", near && near.t - rel < 300, `within 2px at ${near ? (near.t - rel).toFixed(0) : "?"}ms, spring fully at rest at ${restAt ? (restAt.t - rel).toFixed(0) : "?"}ms`);
+  check("no page errors", !page.errors.length, page.errors.join("; "));
+  await page.context().close();
 }
-if (errors.length) console.log("page errors:", errors);
-console.log(total || errors.length ? `FAIL (${total})` : "PASS: no single-frame cuts");
+
+/* ---------- 2. a fast flick lands on the projected edge, not the nearest one ---------- */
+{
+  const page = await newPage(); await collapseApp(page);
+  const h = await handlePt(page); await page.mouse.move(h.x, h.y); await page.mouse.down();
+  // move a little left of the right dock, then flick downwards fast; at release the right edge is nearest
+  await page.mouse.move(h.x - 60, h.y + 20, { steps: 6 }); await page.waitForTimeout(80);
+  const t0 = Date.now(); for (let k = 1; k <= 4; k++) await page.mouse.move(h.x - 60, h.y + 20 + 22 * k);
+  await page.mouse.up(); const ms = Date.now() - t0;
+  const lr = await page.evaluate(() => window.__lastRelease);
+  await settle(page, 700); const b = await barState(page);
+  const C = lr.C, nearest = Object.entries({ left: C.x - VIS.x0, right: VIS.x1 - C.x, top: C.y - VIS.y0, bottom: VIS.y1 - C.y }).sort((a, b) => a[1] - b[1])[0][0];
+  check("fast flick lands on the projected edge", b.zone === "bottom" && nearest === "right", `release v=(${lr.v.x.toFixed(0)}, ${lr.v.y.toFixed(0)}) px/s over ${ms}ms, nearest at release: ${nearest}, projected (${lr.Pj.x.toFixed(0)}, ${lr.Pj.y.toFixed(0)}) -> ${b.zone}`);
+  await page.context().close();
+}
+
+/* ---------- 3. a slow drag near a corner doesn't flicker (and the hysteresis value) ---------- */
+async function cornerFlips(hyst) {
+  const page = await newPage({}, `?hyst=${hyst}`); await collapseApp(page);
+  const h = await handlePt(page); await page.mouse.move(h.x, h.y); await page.mouse.down();
+  await page.mouse.move(1340, 700, { steps: 30 });
+  // wander slowly back and forth across the corner's diagonal (dV == dH), +-18px
+  for (let k = 0; k < 10; k++) { const s = k % 2 ? 1 : -1; await page.mouse.move(1440 - 70 - s * 18, 809 - 70 + s * 18, { steps: 12 }); await page.waitForTimeout(40); }
+  const fs = await frames(page); let flips = 0, prev = null;
+  for (const f of fs) { if (!f.bar || f.bar.mode !== "drag") continue; if (prev !== null && f.bar.vert !== prev) flips++; prev = f.bar.vert; }
+  await page.mouse.up(); await page.context().close();
+  return flips;
+}
+{
+  const tried = {};
+  for (const hv of [0, 20, 40]) tried[hv] = await cornerFlips(hv);
+  check("slow drag near a corner doesn't flicker (hyst 40)", tried[40] <= 1, `orientation changes while wandering +-18px across the diagonal: ${JSON.stringify(tried)} (by hysteresis px)`);
+}
+
+/* ---------- 4. never leaves the visible desktop: past every edge, both orientations ---------- */
+{
+  const page = await newPage(); await collapseApp(page);
+  const targets = { left: [-400, 420], right: [1840, 420], top: [720, -300], bottom: [720, 1250] };
+  let bad = [];
+  for (const start of ["right", "bottom"]) {
+    for (const [edge, [x, y]] of Object.entries(targets)) {
+      // put the bar on the starting dock
+      let b = await barState(page);
+      if (b.zone !== start) { const h = await handlePt(page); await page.mouse.move(h.x, h.y); await page.mouse.down(); await page.mouse.move(start === "right" ? 1380 : 720, start === "right" ? 420 : 790, { steps: 20 }); await page.mouse.up(); await settle(page, 700); }
+      await page.evaluate(() => (window.__frames.length = 0));
+      const h = await handlePt(page); await page.mouse.move(h.x, h.y); await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 25 }); await page.waitForTimeout(300); await page.mouse.up(); await settle(page, 700);
+      const fs = await frames(page);
+      const out = fs.filter((f) => outside(f.s.panel));
+      if (out.length) bad.push(`${start}->${edge}: ${out.length} frames, e.g. ${JSON.stringify((({ l, t, r, b }) => ({ l, t, r, b }))(out[0].s.panel))} mode=${out[0].bar && out[0].bar.mode}`);
+      b = await barState(page);
+      const R = b.R; if (R.x < M_(0) || R.y < 33 || R.x + R.w > 1440 || R.y + R.h > 809) bad.push(`${start}->${edge}: rest outside`);
+    }
+  }
+  check("bar stays inside the visible desktop on every frame (8 drags past edges)", !bad.length, bad.slice(0, 4).join("; "));
+  await page.context().close();
+}
+function M_(v) { return v; }
+
+/* ---------- 5. grabbing mid-animation doesn't jump ---------- */
+{
+  const page = await newPage(); await collapseApp(page);
+  const h = await handlePt(page); await page.mouse.move(h.x, h.y); await page.mouse.down();
+  await page.mouse.move(900, 500, { steps: 8 }); await page.mouse.up(); // released mid-screen: springs to a dock
+  await page.waitForTimeout(150); // late in the spring, still moving
+  const b = await barState(page); const p = b.mm < 0.5 ? { x: b.R.x + b.R.w / 2, y: b.R.y + 40 } : { x: b.R.x + 40, y: b.R.y + b.R.h / 2 };
+  await page.mouse.move(p.x, p.y); await mark(page, "catch"); await page.mouse.down();
+  await page.mouse.move(p.x + 30, p.y - 30, { steps: 6 }); const grabbed = (await barState(page)).mode; await page.waitForTimeout(150); await page.mouse.up(); await settle(page, 700);
+  const fs = await frames(page), m = (await marks(page)).find((x) => x.l === "catch").t;
+  // the step across the catch must be no bigger than the spring's own last step (it stops where
+  // it is), and once held it only moves as far as the pointer does
+  const fsP = fs.filter((f) => f.s.panel), k = fsP.findIndex((f) => f.t >= m)
+  const step = (i) => Math.hypot(fsP[i].s.panel.x - fsP[i - 1].s.panel.x, fsP[i].s.panel.y - fsP[i - 1].s.panel.y)
+  const before = step(k - 1), across = step(k), after = Math.max(...[1, 2, 3, 4, 5, 6].map((j) => step(k + j)))
+  check("grabbing mid-animation doesn't jump", across <= before + 1 && after < 16 && b.mode === "spring" && grabbed === "drag", `caught while ${b.mode}, then ${grabbed}; spring step before ${before.toFixed(1)}px, across the catch ${across.toFixed(1)}px, largest held step ${after.toFixed(1)}px`);
+  await page.context().close();
+}
+
+/* ---------- 6. jiggles under the thresholds don't start drags ---------- */
+{
+  const page = await newPage(); await collapseApp(page);
+  const before = (await barState(page)).R;
+  let h = await handlePt(page); await page.mouse.move(h.x, h.y); await page.mouse.down(); await page.mouse.move(h.x + 2.5, h.y + 2.5, { steps: 3 }); // 3.5px
+  const m1 = (await barState(page)).mode; await page.mouse.up(); await settle(page, 200);
+  check("handle: a 3.5px jiggle is not a drag", m1 !== "drag" && Math.abs((await barState(page)).R.x - before.x) < 0.5, `mode while held: ${m1}`);
+  h = await handlePt(page); await page.mouse.move(h.x, h.y); await page.mouse.down(); await page.mouse.move(h.x + 3.6, h.y + 3.6, { steps: 3 }); // 5.1px
+  const m2 = (await barState(page)).mode; await page.mouse.up(); await settle(page, 800);
+  check("handle: 5px is a drag", m2 === "drag", `mode: ${m2}`);
+  let c = await cellPt(page, 1); await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x + 5, c.y + 5, { steps: 3 }); // 7.1px
+  const m3 = (await barState(page)).mode; await page.mouse.up(); await settle(page, 900);
+  const opened = await page.evaluate(() => +document.getElementById("app").style.opacity > 0.5);
+  check("avatar: a 7px wobble is still a click (opens the app), not a drag", m3 !== "drag" && opened, `mode while held: ${m3}, app opened: ${opened}`);
+  await collapseApp(page);
+  c = await cellPt(page, 1); await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x + 6.5, c.y + 6.5, { steps: 3 }); // 9.2px
+  const m4 = (await barState(page)).mode; await page.mouse.up(); await settle(page, 800);
+  check("avatar: 9px is a drag", m4 === "drag", `mode: ${m4}`);
+  // hit areas: the handle's invisible extension above the column catches a press
+  h = await handlePt(page); const b = await barState(page);
+  const ext = b.mm < 0.5 ? { x: h.x, y: b.R.y - 15 } : { x: b.R.x - 15, y: h.y };
+  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id || document.elementFromPoint(x, y)?.className, ext);
+  check("handle hit area extends outside the bar (44x44)", hit === "griphit", `element 15px beyond the leading edge: ${hit}`);
+  await page.context().close();
+}
+
+/* ---------- 7. reduced motion: no travel, a fade or an instant change ---------- */
+{
+  const page = await newPage({ reduced: true });
+  await page.mouse.move(1300, 600); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(1500);
+  const appScaled = (await frames(page)).some((f) => f.appT && f.appT !== "scale(1.0000)" && f.appT !== "scale(1)");
+  const h = await handlePt(page); await page.mouse.move(h.x, h.y); await page.mouse.down(); await page.mouse.move(700, 700, { steps: 15 });
+  await mark(page, "drop"); await page.mouse.up(); await settle(page, 600);
+  const fs = await frames(page), m = (await marks(page)).find((x) => x.l === "drop").t;
+  const after = fs.filter((f) => f.t >= m && f.s.panel && f.s.panel.o > 0.02);
+  const positions = []; for (const f of after) { const k = `${Math.round(f.s.panel.l)},${Math.round(f.s.panel.t)}`; if (positions[positions.length - 1] !== k) positions.push(k); }
+  check("reduced motion: app never scales, the drop is fade-out / jump / fade-in", !appScaled && positions.length <= 2, `distinct visible positions after release: ${positions.length} (${positions.join(" -> ")}); app scaled: ${appScaled}`);
+  await page.context().close();
+}
+
+/* ---------- 8. eye-follow and sidebar row hover set and clear ---------- */
+{
+  const page = await newPage();
+  const rowAv = async (i) => page.evaluate((i) => { const r = document.querySelectorAll("#sb .sbrow")[i].querySelector(".av").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, i);
+  const eyes = (sel) => page.evaluate((sel) => document.querySelector(sel).style.transform, sel);
+  const rowBg = (i) => page.evaluate((i) => document.querySelectorAll("#sb .sbrow")[i].style.background, i);
+  const a = await rowAv(1); await page.mouse.move(a.x + 120, a.y + 10, { steps: 5 }); await page.waitForTimeout(400);
+  const on = await eyes("#sb .sbrow:nth-child(2) .av .eyes"), bgOn = await rowBg(1);
+  await page.mouse.move(700, 450, { steps: 5 }); await page.waitForTimeout(500);
+  const off = await eyes("#sb .sbrow:nth-child(2) .av .eyes"), bgOff = await rowBg(1);
+  const ex = (s) => +(/translate\(([-\d.]+)px/.exec(s) || [0, 0])[1];
+  check("sidebar row: eyes follow the cursor and return on leave", ex(on) > 0.8 && Math.abs(ex(off)) < 0.15, `eyes x hovered ${ex(on).toFixed(2)}, after leave ${ex(off).toFixed(2)}`);
+  check("sidebar row: hover fill on, then off", /0\.04/.test(bgOn) && /, 0\)|^$|rgba\(255, 255, 255, 0\)/.test(bgOff), `hovered ${bgOn}, after leave ${bgOff}`);
+  await collapseApp(page);
+  const c = await cellPt(page, 1); await page.mouse.move(c.x, c.y - 40, { steps: 3 }); await page.mouse.move(c.x - 5, c.y + 15, { steps: 3 }); await page.waitForTimeout(400);
+  const bOn = await eyes("#cells .cell:nth-child(2) .eyes"); await page.mouse.move(700, 450, { steps: 5 }); await page.waitForTimeout(500);
+  const bOff = await eyes("#cells .cell:nth-child(2) .eyes");
+  const ey = (s) => +(/translate\([-\d.]+px, ([-\d.]+)px/.exec(s) || [0, 0, 0])[1];
+  check("bar avatar: eyes follow the cursor and return on leave", ey(bOn) > 0.8 && Math.abs(ey(bOff)) < 0.15, `eyes y hovered ${ey(bOn).toFixed(2)}, after leave ${ey(bOff).toFixed(2)}`);
+  await page.context().close();
+}
+
+await browser.close();
+const failed = results.filter((r) => !r.ok).length;
+console.log(failed ? `\nFAIL: ${failed} of ${results.length} checks` : `\nPASS: all ${results.length} checks`);
+process.exit(failed ? 1 : 0);
