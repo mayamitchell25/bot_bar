@@ -51,6 +51,7 @@ async function collapseApp(page) { await page.mouse.move(1300, 600); await page.
 function cuts(fs) {
   const issues = [], ids = new Set(); fs.forEach((f) => Object.keys(f.s).forEach((k) => ids.add(k)));
   for (const id of ids) {
+    if (id === "app") continue; // window focus changes are instant by design (checked separately)
     const st = [];
     for (let i = 1; i < fs.length; i++) {
       const p = fs[i - 1].s[id], q = fs[i].s[id], dt = fs[i].t - fs[i - 1].t;
@@ -228,13 +229,75 @@ function M_(v) { return v; }
   const off = await eyes("#sb .sbrow:nth-child(2) .av .eyes"), bgOff = await rowBg(1);
   const ex = (s) => +(/translate\(([-\d.]+)px/.exec(s) || [0, 0])[1];
   check("sidebar row: eyes follow the cursor and return on leave", ex(on) > 0.8 && Math.abs(ex(off)) < 0.15, `eyes x hovered ${ex(on).toFixed(2)}, after leave ${ex(off).toFixed(2)}`);
-  check("sidebar row: hover fill on, then off", /0\.04/.test(bgOn) && /, 0\)|^$|rgba\(255, 255, 255, 0\)/.test(bgOff), `hovered ${bgOn}, after leave ${bgOff}`);
+  check("sidebar row: hover fill #202020 on, then off", /^rgb\(32, 32, 32\)$|rgba\(32, 32, 32, 1\)/.test(bgOn) && /, 0\)$/.test(bgOff), `hovered ${bgOn}, after leave ${bgOff}`);
   await collapseApp(page);
   const c = await cellPt(page, 1); await page.mouse.move(c.x, c.y - 40, { steps: 3 }); await page.mouse.move(c.x - 5, c.y + 15, { steps: 3 }); await page.waitForTimeout(400);
   const bOn = await eyes("#cells .cell:nth-child(2) .eyes"); await page.mouse.move(700, 450, { steps: 5 }); await page.waitForTimeout(500);
   const bOff = await eyes("#cells .cell:nth-child(2) .eyes");
   const ey = (s) => +(/translate\([-\d.]+px, ([-\d.]+)px/.exec(s) || [0, 0, 0])[1];
   check("bar avatar: eyes follow the cursor and return on leave", ey(bOn) > 0.8 && Math.abs(ey(bOff)) < 0.15, `eyes y hovered ${ey(bOn).toFixed(2)}, after leave ${ey(bOff).toFixed(2)}`);
+  await page.context().close();
+}
+
+/* ---------- 9. (a) after a drag and a morph, no tooltip until the pointer actually moves ---------- */
+{
+  const page = await newPage(); await collapseApp(page);
+  // grab avatar 2 and drag it to the bottom (orientation morph); the pointer ends over an avatar
+  let c = await cellPt(page, 2); await page.mouse.move(c.x, c.y); await page.mouse.down();
+  await page.mouse.move(c.x - 200, c.y + 150, { steps: 10 }); await page.mouse.move(700, 770, { steps: 14 });
+  await mark(page, "release"); await page.mouse.up();
+  await page.waitForTimeout(900); // spring + morph done, pointer has not moved
+  const st = await barState(page);
+  const under = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return !!el && !!el.closest("#fp"); }, { x: 700, y: 770 });
+  const fs = await frames(page), m = (await marks(page)).find((x) => x.l === "release").t;
+  const tipShown = fs.filter((f) => f.t >= m).some((f) => Object.keys(f.s).some((k) => k.startsWith("tip") && f.s[k].o > 0.01));
+  const fillShown = await page.evaluate(() => [...document.querySelectorAll("#cells .cell")].some((c) => c.style.background && !/, 0\)$/.test(c.style.background)));
+  const cellNow = await page.evaluate(() => { const r = document.querySelector("#fp .surf").getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
+  check("(a) no tooltip or hover during drag, morph and settle", st.mode === "rest" && !tipShown && !fillShown, `pointer over the bar after settling: ${under}; tooltip shown: ${tipShown}; hover fill: ${fillShown}`);
+  await page.mouse.move(701.5, 770.5); await page.waitForTimeout(300);
+  const tipAfter = await page.evaluate(() => [...document.querySelectorAll(".tip")].some((el) => el.style.display === "block" && +el.style.opacity > 0.5));
+  check("(a) ...and the tooltip appears once the pointer moves over an avatar", !under || tipAfter, `tooltip after a 2px move: ${tipAfter}`);
+  await page.context().close();
+}
+
+/* ---------- 10. (b) hovering a bot freezes its idle motion and turns its face to the cursor ---------- */
+{
+  const page = await newPage();
+  const bodyT = (sel) => page.evaluate((sel) => document.querySelector(sel).querySelector(".body").style.transform, sel);
+  const eyesT = (sel) => page.evaluate((sel) => document.querySelector(sel).querySelector(".eyes").style.transform, sel);
+  const num = (s, re) => +((re.exec(s) || [0, 0])[1]);
+  const rot = (s) => num(s, /rotate\(([-\d.]+)deg/), ex = (s) => num(s, /translate\(([-\d.]+)px/);
+  async function probe(sel, aim) {
+    // idle (working) motion before hovering
+    const idle = []; for (let k = 0; k < 6; k++) { idle.push(await bodyT(sel)); await page.waitForTimeout(60); }
+    await page.mouse.move(aim.x, aim.y, { steps: 4 }); await page.waitForTimeout(250);
+    const held = []; for (let k = 0; k < 6; k++) { held.push(await bodyT(sel)); await page.waitForTimeout(60); }
+    const eyes = await eyesT(sel);
+    await page.mouse.move(700, 470, { steps: 4 }); await page.waitForTimeout(700);
+    const after = []; for (let k = 0; k < 6; k++) { after.push(await bodyT(sel)); await page.waitForTimeout(60); }
+    return { idleMoves: new Set(idle).size > 1, heldStill: new Set(held).size === 1, rot: rot(held[0]), eyeX: ex(eyes), resumes: new Set(after).size > 1 };
+  }
+  // Shopping is always working (reading motion); aim the cursor to its right
+  const r = await page.evaluate(() => { const b = document.querySelector("#sb .sbrow .av").getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+  const side = await probe("#sb .sbrow .av", { x: r.x + 150, y: r.y });
+  check("(b) sidebar row: idle stops, face turns to the cursor, idle resumes", side.idleMoves && side.heldStill && side.rot > 5 && side.eyeX > 3 && side.resumes, JSON.stringify(side));
+  await collapseApp(page);
+  const c = await cellPt(page, 0);
+  const inBar = await probe("#cells .cell:nth-child(1) .av", { x: c.x - 18, y: c.y + 3 });
+  check("(b) bar avatar: idle stops, face turns to the cursor, idle resumes", inBar.idleMoves && inBar.heldStill && inBar.rot < -5 && inBar.eyeX < -3 && inBar.resumes, JSON.stringify(inBar));
+  await page.context().close();
+}
+
+/* ---------- 11. (c) app <-> browser switching is instant ---------- */
+{
+  const page = await newPage();
+  await page.mouse.move(1300, 600); await mark(page, "away"); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(1500);
+  const c = await cellPt(page, 1); await page.mouse.move(c.x, c.y); await mark(page, "back"); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(600);
+  const fs = await frames(page), ms = await marks(page);
+  const at = (l) => ms.find((x) => x.l === l).t;
+  const gone = fs.find((f) => f.t >= at("away") && f.s.app.o < 0.05), back = fs.find((f) => f.t >= at("back") && f.s.app.o > 0.95);
+  const dGone = gone.t - at("away"), dBack = back.t - at("back");
+  check("(c) app/browser switch completes in under 100ms", dGone < 100 && dBack < 100, `hide ${dGone.toFixed(0)}ms, show ${dBack.toFixed(0)}ms (first frame after the click)`);
   await page.context().close();
 }
 

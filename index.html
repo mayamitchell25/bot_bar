@@ -213,7 +213,7 @@
 
   /* Dock: 68px tiles (com.apple.dock tilesize on this Mac), Tahoe glass */
   .dock { position: absolute; z-index: 15; left: 50%; bottom: 5px; transform: translateX(-50%); height: 86px; padding: 9px 10px; display: flex; align-items: flex-start; gap: 3px; border-radius: 28px;
-    background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(28px) saturate(1.7); backdrop-filter: blur(28px) saturate(1.7);
+    background: rgba(255,255,255,.07); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.32), inset 0 1px 1px rgba(255,255,255,.45), 0 12px 34px rgba(0,0,0,.22); }
   .dock .ti { position: relative; width: 68px; height: 68px; flex: none; }
   .dock .ti img { display: block; width: 68px; height: 68px; }
@@ -221,36 +221,41 @@
   .dock .sep { width: 1px; height: 54px; margin: 7px 7px 0; background: rgba(255,255,255,.38); flex: none; }
   .dock .bdg { position: absolute; right: 0; top: 1px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: #ff3b30; color: #fff; font: 600 13px/21px -apple-system, system-ui, sans-serif; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
 
-  /* Chrome (macOS, dark like this Mac), sized from chrome/browser/ui/layout_constants.cc
-     and tabs/tab_style.cc: tab strip 41 (tab 35 incl. 1px overlap, 6 top padding), tab
-     standard width 256 (232 + 2 x 12 bottom extension), tab top radius 10 / bottom 12,
-     toolbar buttons 34 with 6px interior margin and 4px element padding, omnibox 34,
-     location-bar icons 16 with 12px trailing edge padding. */
-  .cr { position: absolute; z-index: 2; left: 40px; top: 46px; width: 1360px; height: 744px; border-radius: 16px; overflow: hidden; background: #1f1f1f;
-    box-shadow: 0 0 0 .5px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.07), 0 26px 70px -10px rgba(0,0,0,.45), 0 8px 20px -8px rgba(0,0,0,.3); }
-  .cr-strip { position: relative; height: 41px; }
-  .cr .lights { position: absolute; left: 16px; top: 15px; }
-  .cr.dim .lights i { background: #4b4b4b; box-shadow: none; }
-  .cr-tab { position: absolute; left: 70px; top: 6px; width: 256px; height: 35px; }
-  .cr-tab .body { position: absolute; left: 12px; right: 12px; top: 0; bottom: 0; background: #2b2b2b; border-radius: 10px 10px 0 0; display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+  /* Chrome (macOS, light, default neutral colours), measured from assets/ref-chrome.png at 2x
+     and checked against chrome/browser/ui/layout_constants.cc + tabs/tab_style.cc:
+     maximized to the visible desktop (menu bar to Dock, like the reference); tab strip 40 (tab top 6, tab 34 + 1 overlap); tab body 232
+     with 12px bottom flares, top radius 10; favicon 16 at 9, title at 32, close centred 16 from
+     the right; toolbar 46 with buttons 34 at x 6/42/78; omnibox 34 tall from x 121, URL text
+     37 in, trailing star 20 from its end; Ask Gemini 112 x 28, 6 from the right. Colours are
+     the same lightness as the reference, without its blue/teal profile tint. */
+  .cr { position: absolute; z-index: 2; left: 0; top: 33px; width: 1440px; height: 776px; border-radius: 16px; overflow: hidden; background: #d6d6d6;
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.35), 0 20px 60px -10px rgba(0,0,0,.35); }
+  .cr-strip { position: relative; height: 40px; }
+  .cr .lights { position: absolute; left: 16px; top: 13.5px; gap: 8px; }
+  .cr .lights i { width: 13px; height: 13px; }
+  .cr.dim .lights i { background: #c4c4c4; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.1); }
+  .cr-ts { position: absolute; left: 92px; top: 6px; width: 28px; height: 28px; border-radius: 8px; background: #ececec; display: grid; place-items: center; color: #3c3c3c; }
+  .cr-tab { position: absolute; left: 114px; top: 6px; width: 256px; height: 35px; }
+  .cr-tab .body { position: absolute; left: 12px; right: 12px; top: 0; bottom: 0; background: #f9f9f9; border-radius: 10px 10px 0 0; display: flex; align-items: center; padding: 0 0 0 9px; }
   .cr-tab::before, .cr-tab::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 12px; }
-  .cr-tab::before { left: 0; background: radial-gradient(circle at 0 0, transparent 11.5px, #2b2b2b 12px); }
-  .cr-tab::after { right: 0; background: radial-gradient(circle at 100% 0, transparent 11.5px, #2b2b2b 12px); }
-  .cr-tab .fav { width: 16px; height: 16px; border-radius: 4px; background: #e8e8ea; display: grid; place-items: center; flex: none; }
-  .cr-tab .fav i { width: 8px; height: 10px; border-radius: 1.5px; background: #7a7a80; }
-  .cr-tab .tt { flex: 1; min-width: 0; font: 12.5px/1 -apple-system, system-ui, sans-serif; color: #e3e3e3; white-space: nowrap; overflow: hidden; }
-  .cr-tab .x { width: 16px; height: 16px; color: #c4c7c5; flex: none; }
-  .cr-new { position: absolute; left: 330px; top: 10px; width: 28px; height: 28px; display: grid; place-items: center; color: #c4c7c5; }
-  .cr-tb { position: relative; height: 46px; background: #2b2b2b; display: flex; align-items: center; padding: 6px; gap: 4px; }
-  .cr-btn { width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; color: #c4c7c5; flex: none; }
+  .cr-tab::before { left: 0; background: radial-gradient(circle at 0 0, transparent 11.5px, #f9f9f9 12px); }
+  .cr-tab::after { right: 0; background: radial-gradient(circle at 100% 0, transparent 11.5px, #f9f9f9 12px); }
+  .cr-tab .fav { width: 16px; height: 16px; border-radius: 4px; background: #1f1f1f; display: grid; place-items: center; flex: none; }
+  .cr-tab .fav i { width: 7px; height: 9px; border-radius: 1.5px; background: #f2f2f2; }
+  .cr-tab .tt { margin-left: 7px; flex: 1; min-width: 0; font: 13px/1 -apple-system, system-ui, sans-serif; color: #1f1f1f; white-space: nowrap; overflow: hidden; }
+  .cr-tab .x { width: 16px; height: 16px; margin-right: 8px; color: #1f1f1f; flex: none; }
+  .cr-new { position: absolute; left: 376px; top: 9px; width: 28px; height: 28px; display: grid; place-items: center; color: #3c3c3c; }
+  .cr-gem { position: absolute; right: 6px; top: 6px; width: 112px; height: 28px; border-radius: 9px; background: #f9f9f9; display: flex; align-items: center; justify-content: center; gap: 6px; font: 500 13.5px/1 -apple-system, system-ui, sans-serif; color: #1f1f1f; }
+  .cr-tb { position: relative; height: 46px; background: #f9f9f9; display: flex; align-items: center; padding: 0 6px; gap: 2px; border-bottom: 1px solid #e4e4e4; }
+  .cr-btn { width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; color: #3c3c3c; flex: none; }
   .cr-btn svg { width: 20px; height: 20px; }
-  .cr-btn.off { color: #6f7170; }
-  .cr-omni { flex: 1; height: 34px; border-radius: 17px; background: #1f1f1f; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; font: 14px/1 -apple-system, system-ui, sans-serif; color: #e3e3e3; }
-  .cr-omni .chip { width: 24px; height: 24px; border-radius: 12px; background: #2f2f2f; display: grid; place-items: center; color: #c4c7c5; flex: none; }
-  .cr-omni .chip svg, .cr-omni .star { width: 16px; height: 16px; color: #c4c7c5; flex: none; }
-  .cr-omni .u { flex: 1; } .cr-omni .u span { color: #9aa0a6; }
+  .cr-btn.off { color: #a3a3a3; }
+  .cr-omni { flex: 1; height: 34px; margin: 0 9px 0 9px; border-radius: 17px; background: #e9e9e9; display: flex; align-items: center; padding: 0 12px 0 4.5px; font: 14px/1 -apple-system, system-ui, sans-serif; color: #1f1f1f; }
+  .cr-omni .chip { width: 24px; height: 24px; border-radius: 12px; background: #f9f9f9; display: grid; place-items: center; color: #3c3c3c; flex: none; }
+  .cr-omni .chip svg, .cr-omni .star { width: 16px; height: 16px; color: #3c3c3c; flex: none; }
+  .cr-omni .u { flex: 1; margin-left: 8.5px; } .cr-omni .u span { color: #5f6368; }
   .cr-me { width: 22px; height: 22px; border-radius: 50%; background: #7b5ea7; color: #fff; font: 600 11px/22px -apple-system, system-ui, sans-serif; text-align: center; }
-  .cr-page { position: absolute; left: 0; right: 0; top: 87px; bottom: 0; background: #fff; overflow: hidden; }
+  .cr-page { position: absolute; left: 0; right: 0; top: 86px; bottom: 0; background: #fff; overflow: hidden; }
   .cr-page .page { height: 100%; }
   #griphit { position: absolute; }
 
@@ -271,8 +276,10 @@
   <div class="cr" id="browser">
     <div class="cr-strip">
       <div class="lights"><i></i><i></i><i></i></div>
+      <div class="cr-ts"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></div>
       <div class="cr-tab"><div class="body"><span class="fav"><i></i></span><span class="tt">3D print lantern mockup</span><svg class="x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m5 5 6 6M11 5l-6 6"/></svg></div></div>
-      <div class="cr-new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></div>
+      <div class="cr-new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 2.5v11M2.5 8h11"/></svg></div>
+      <div class="cr-gem"><svg width="16" height="16" viewBox="0 0 16 16"><defs><linearGradient id="gem" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e8453c"/><stop offset=".35" stop-color="#f9bb2d"/><stop offset=".65" stop-color="#4285f4"/><stop offset="1" stop-color="#9168c0"/></linearGradient></defs><path d="M8 0c.4 4.3 3.7 7.6 8 8-4.3.4-7.6 3.7-8 8-.4-4.3-3.7-7.6-8-8C4.3 7.6 7.6 4.3 8 0Z" fill="url(#gem)"/></svg>Ask Gemini</div>
     </div>
     <div class="cr-tb">
       <span class="cr-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10H4.5M9.5 5 4.5 10l5 5"/></svg></span>
@@ -361,7 +368,7 @@
     <span class="ti run"><img src="assets/icons/chrome.png" alt="Google Chrome"></span>
     <span class="ti run"><img src="assets/icons/safari.png" alt="Safari"></span>
     <span class="ti"><img src="assets/icons/apps.png" alt="Apps"></span>
-    <span class="ti run"><img src="assets/icons/messages.png" alt="Messages"><span class="bdg">2</span></span>
+    <span class="ti run"><img src="assets/icons/messages.png" alt="Messages"><span class="bdg">133</span></span>
     <span class="sep"></span>
     <span class="ti run"><img src="assets/icons/notes.png" alt="Notes"></span>
     <span class="ti run"><img src="assets/icons/spotify.png" alt="Spotify"></span>
@@ -538,6 +545,12 @@ THREADS.support = `<div class="stamp">Today 3:40 PM</div>${ME('#d9672a', 'Find u
 THREADS.calendar = `<div class="stamp">Today 9:00 AM</div>${ME('#26a25a', "What's left on today?")}${THEM('Cherish the day moved from 3 PM to 3:30. You are clear after that.')}`
 THREADS.writer = `<div class="stamp">Yesterday 9:12 PM</div>${ME('#139a90', 'Something tense for Friday night?')}${THEM('Here are the top thriller movies on Letterboxd this month, filtered to ones you have not logged.')}`
 
+// Bot fills: demo.html's exact hex values, declared in Display P3. The real Grok Bot draws
+// them in P3 (its blue measures P3 #3e82f4 in ref-sidebar.png); as plain CSS hex they are
+// sRGB, which is what looked washed out on a P3 screen.
+const P3 = hex => { const n = parseInt(hex.slice(1), 16); return `color(display-p3 ${((n >> 16 & 255) / 255).toFixed(4)} ${((n >> 8 & 255) / 255).toFixed(4)} ${((n & 255) / 255).toFixed(4)})` }
+BOTS.forEach(b => { const draw = b.svg; b.svg = c => draw(c === b.color ? P3(c) : c) })
+
 const now = () => performance.now() / 1000
 const RMQ = matchMedia('(prefers-reduced-motion: reduce)')
 const reduced = () => RMQ.matches
@@ -640,12 +653,8 @@ function barFrame(t) { // -> { R, mm, lift, tilt, origin }
 }
 
 /* ---------- other derived state ---------- */
-function appVis(t) {
-  const A = S.app, r = reduced()
-  if (!A.front) { const o = OUT(seg(t, A.at + D.appOut[0], A.at + D.appOut[1])); return { v: A.from * (1 - o), s: r ? 1 : lerp(1, 0.985, o) } }
-  const b = ARRIVE(seg(t, A.at + D.appBack[0], A.at + D.appBack[1]))
-  return { v: lerp(A.from, 1, b), s: r ? 1 : lerp(0.985, 1, b) }
-}
+// Switching between Grok Bot and Chrome is a window focus change: instant, like macOS.
+function appVis(t) { return { v: S.app.front ? 1 : 0, s: 1 } }
 function panelVis(t) {
   const P = S.panel, r = reduced()
   if (P.shown) { const p = ARRIVE(seg(t, P.at + D.panelIn, P.at + D.panelIn + D.panelInDur)); return { v: p, s: r ? 1 : lerp(0.94, 1, p), slide: r ? 0 : lerp(10, 0, p), arriving: true } }
@@ -701,20 +710,32 @@ function hideTip(t) { const cur = S.tip[S.tipActive]; if (cur.id && cur.outAt < 
 /* ---------- eyes that follow the cursor (sidebar row or bar avatar under the pointer) ---------- */
 const eyeState = new WeakMap()
 let lastT = now()
+// While the cursor is over a bot (its sidebar row or its bar avatar) the bot stops its idle
+// motion on the spot, then its whole face turns to the cursor: eyes shift strongly and the
+// head turns and leans a little with them. On leave it eases back into its idle motion.
+const GAZE = { eyeX: 4.2, eyeY: 2.6, turn: 9, lean: 1.2, reach: 18, inTau: 0.04, outTau: 0.12 }
 function poseWithGaze(svg, t, dt, follow) {
-  const p = pose(svg.dataset.bot, t)
-  if (reduced()) { p.y = 0; p.r = 0; p.ex = 0; p.ey = 0; p.blink = 1; p.sx = 1 }
-  let e = eyeState.get(svg); if (!e) eyeState.set(svg, e = { x: 0, y: 0, w: 0 })
-  let tx = 0, ty = 0
+  const live = pose(svg.dataset.bot, t)
+  if (reduced()) { live.y = 0; live.r = 0; live.ex = 0; live.ey = 0; live.blink = 1; live.sx = 1 }
+  let e = eyeState.get(svg); if (!e) eyeState.set(svg, e = { w: 0, frozen: null, tgt: { x: 0, y: 0 } })
+  if (follow && !e.frozen) e.frozen = { ...live, blink: 1 } // stop exactly where it is
+  if (!follow && e.w < 0.001) e.frozen = null
   if (follow && S.pointer) {
     const r = svg.getBoundingClientRect(), cx = (r.left + r.width / 2) / fitScale, cy = (r.top + r.height / 2) / fitScale
-    const dx = S.pointer.x - cx, dy = S.pointer.y - cy, d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / 14)
-    tx = dx / d * m * 2.6; ty = dy / d * m * 1.8
+    const dx = S.pointer.x - cx, dy = S.pointer.y - cy, d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / GAZE.reach)
+    e.tgt = { x: dx / d * m, y: dy / d * m }
   }
-  const k = reduced() ? 1 : 1 - Math.exp(-dt / 0.07) // eyes settle in ~0.2s; back to centre on leave
-  e.x += (tx - e.x) * k; e.y += (ty - e.y) * k; e.w += ((follow ? 1 : 0) - e.w) * k
-  p.ex = lerp(p.ex, e.x, e.w); p.ey = lerp(p.ey, e.y, e.w)
+  const tau = follow ? GAZE.inTau : GAZE.outTau, k = reduced() ? 1 : 1 - Math.exp(-dt / tau)
+  e.w += ((follow ? 1 : 0) - e.w) * k
+  if (e.w > 0.995) e.w = 1; else if (e.w < 0.005) e.w = 0 // fully held / fully released, no lingering trace
+  const base = follow || !e.frozen ? (e.frozen || live) : live // held still while hovered; live again after
+  const look = { y: e.tgt.y * GAZE.lean * 0.6, r: e.tgt.x * GAZE.turn, ex: e.tgt.x * GAZE.eyeX, ey: e.tgt.y * GAZE.eyeY, blink: 1, sx: 1, x: e.tgt.x * GAZE.lean }
+  const w = e.w, p = {
+    y: lerp(base.y, look.y, w), r: lerp(base.r, look.r, w), ex: lerp(base.ex, look.ex, w), ey: lerp(base.ey, look.ey, w),
+    blink: lerp(base.blink, 1, w), sx: lerp(base.sx, 1, w),
+  }
   applyPose(svg, p)
+  if (w > 0.001) svg.querySelector('.body').style.transform = `translate(${(look.x * w).toFixed(2)}px, ${p.y.toFixed(2)}px) rotate(${p.r.toFixed(2)}deg) scaleX(${p.sx.toFixed(3)})`
 }
 
 /* ---------- render ---------- */
@@ -733,7 +754,7 @@ function render() {
 
   // sidebar rows: hover fill, and the hovered row's bot watches the cursor
   const rows = [...$('sb').children]
-  rows.forEach((row, i) => { if (!row.classList.contains('on')) row.style.background = `rgba(255,255,255,${(0.045 * fadeAt(S.rows[i], t)).toFixed(4)})`; else row.style.background = '' })
+  rows.forEach((row, i) => { if (!row.classList.contains('on')) row.style.background = `rgba(32,32,32,${fadeAt(S.rows[i], t).toFixed(3)})`; else row.style.background = '' })
   rows.forEach((row, i) => poseWithGaze(row.querySelector('.av'), t, dt, S.rows[i].on))
   document.querySelectorAll('#chead .av').forEach(svg => poseWithGaze(svg, t, dt, false))
 
@@ -869,7 +890,7 @@ fp.addEventListener('pointermove', e => {
       // pick it up exactly where the pointer took it (feature-relative, so a mid-morph shape is fine)
       bar.mode = 'drag'
       bar.drag = { a: down.h.a, c: down.h.c, pointer: p, downAt: down.t, startAt: t, samples: [{ t, x: p.x, y: p.y }] }
-      hoverBar(-1, t); S.handleHot = false
+      hoverBar(-1, t); S.handleHot = false; fp.style.cursor = ''
     }
   }
   if (bar.mode === 'drag' && down) {
@@ -884,6 +905,11 @@ fp.addEventListener('pointermove', e => {
     return
   }
   if (!down) {
+    // nothing hovers from drag start until the bar has fully settled, and after that only a
+    // real pointer move (not the bar sliding under a still cursor) can start a hover
+    const moved = !lastHoverP || Math.hypot(p.x - lastHoverP.x, p.y - lastHoverP.y) >= 0.5
+    lastHoverP = p
+    if (!settled(t) || !moved) return
     const h = hitTest(p)
     S.handleHot = !!h && h.kind === 'handle'; fp.style.cursor = S.handleHot ? 'grab' : ''
     const i = h && h.kind === 'cell' ? h.i : -1, cur = S.hover.findIndex(x => x.on)
@@ -891,6 +917,8 @@ fp.addEventListener('pointermove', e => {
   }
 })
 fp.addEventListener('pointerleave', () => { if (!down) { S.handleHot = false; hoverBar(-1, now()) } })
+let lastHoverP = null
+const settled = t => bar.mode === 'rest' && !down && t >= bar.morph.at + MORPH + 0.1
 
 function release(e) {
   if (!down || e.pointerId !== down.id) return
