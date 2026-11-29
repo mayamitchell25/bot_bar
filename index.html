@@ -279,8 +279,11 @@
   /* z-order, bottom to top: wallpaper, windows (+ shadows), Dock, menu bar, bot bar, cursor */
   .fp { z-index: 35; } .tip { z-index: 36; } .cur { z-index: 50; }
 
-  /* the scene fills the whole viewport (sized by fit()); no bands */
-  html, body { width: 100vw; height: 100vh; background: #2a6fb0; }
+  /* the stage is scaled to fit and centred by fit(); around it, the same wallpaper, blurred and
+     dimmed, so there are never plain-colour bands */
+  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #10202e url(assets/tahoe.jpg) center / cover no-repeat; }
+  body::before { content: ""; position: fixed; inset: 0; -webkit-backdrop-filter: blur(28px) brightness(.72); backdrop-filter: blur(28px) brightness(.72); }
+  .desk { position: absolute; left: 0; top: 0; z-index: 1; box-shadow: 0 0 0 .5px rgba(0,0,0,.4), 0 20px 60px rgba(0,0,0,.35); }
 
   /* sidebar type (ref-sidebar.png): fitted to measured ink widths, cap/x-heights and stem widths */
   .pname { font-family: -apple-system, system-ui, sans-serif; font-size: 12.25px; font-weight: 400; color: #f5f5f5; }
@@ -814,7 +817,7 @@ function poseWithGaze(svg, t, dt, follow) {
   if (follow && !e.frozen) e.frozen = { ...live } // stop exactly where it is
   if (!follow && e.w < 0.001) e.frozen = null
   if (follow && S.pointer) {
-    const r = svg.getBoundingClientRect(), cx = (r.left + r.width / 2) / fitScale, cy = (r.top + r.height / 2) / fitScale
+    const r = svg.getBoundingClientRect(), cx = (r.left + r.width / 2 - fitX) / fitScale, cy = (r.top + r.height / 2 - fitY) / fitScale
     const dx = S.pointer.x - cx, dy = S.pointer.y - cy, d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / GAZE.reach)
     e.tgt = { x: dx / d * m, y: dy / d * m }
   }
@@ -833,7 +836,7 @@ function poseWithGaze(svg, t, dt, follow) {
 }
 
 /* ---------- render ---------- */
-let fitScale = 1
+let fitScale = 1, fitX = 0, fitY = 0
 const MENUS = { app: '<b>Grok Bot</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span>', chrome: '<b>Chrome</b><span>File</span><span>Edit</span><span>View</span><span>History</span><span>Bookmarks</span><span>Profiles</span><span>Tab</span><span>Window</span><span>Help</span>' }
 let menusFor = null
 function render() {
@@ -928,17 +931,18 @@ function render() {
 }
 
 /* ---------- input ---------- */
-const stage = e => ({ x: e.clientX / fitScale, y: e.clientY / fitScale })
-// The scene is designed at 1440 x 900. Smaller windows scale it down; whichever axis has room to
-// spare grows the stage instead of leaving bands, so the wallpaper always fills the viewport and
-// the menu bar, Dock, Chrome and the bar's docks follow the real edges.
+const stage = e => ({ x: (e.clientX - fitX) / fitScale, y: (e.clientY - fitY) / fitScale })
+// The stage is a fixed 1440 x 900 (16:10) desktop. It scales uniformly to fit the viewport in both
+// directions (up or down), centred, never cropped or stretched; the wallpaper fills the stage edge
+// to edge and the Dock stays on its bottom. Any letterbox space around it shows a blurred, dimmed
+// copy of the same wallpaper (body::before) instead of a plain colour.
 function fit() {
-  fitScale = Math.min(1, innerWidth / 1440, innerHeight / 900)
-  const W = innerWidth / fitScale, H = innerHeight / fitScale
-  desk.style.width = W + 'px'; desk.style.height = H + 'px'
-  desk.style.transformOrigin = '0 0'; desk.style.transform = fitScale < 1 ? `scale(${fitScale})` : ''
-  VIS.x1 = W; VIS.y1 = H - DOCK_GAP - DOCK_H
-  browser.style.width = W + 'px'; browser.style.height = (VIS.y1 - MENU_H) + 'px'
+  fitScale = Math.min(innerWidth / 1440, innerHeight / 900)
+  fitX = (innerWidth - 1440 * fitScale) / 2; fitY = (innerHeight - 900 * fitScale) / 2
+  desk.style.width = '1440px'; desk.style.height = '900px'
+  desk.style.transformOrigin = '0 0'; desk.style.transform = `translate(${fitX}px, ${fitY}px) scale(${fitScale})`
+  VIS.x1 = 1440; VIS.y1 = 900 - DOCK_GAP - DOCK_H
+  browser.style.width = '1440px'; browser.style.height = (VIS.y1 - MENU_H) + 'px'
   layoutZones()
 }
 addEventListener('resize', fit); fit()

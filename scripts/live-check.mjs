@@ -373,17 +373,27 @@ function M_(v) { return v; }
   await page.context().close();
 }
 
-/* ---------- 17. the scene fills any viewport (no bands) ---------- */
+/* ---------- 17. stage scales to fit (16:10, centred, never cropped), wallpaper all around ---------- */
 {
   const res = [];
-  for (const [w, h] of [[1280, 900], [1440, 820], [1680, 1050]]) {
+  for (const [name, w, h] of [["wide", 1920, 820], ["tall", 1000, 1200], ["laptop", 1366, 768]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } }); const page = await ctx.newPage();
-    await page.goto(URL); await page.waitForTimeout(500);
-    const r = await page.evaluate(() => { const d = document.getElementById("desk").getBoundingClientRect(), dock = document.getElementById("dock").getBoundingClientRect(), mb = document.getElementById("mb").getBoundingClientRect(); return { d: [d.left, d.top, d.right, d.bottom].map(Math.round), dockBottom: Math.round(dock.bottom), mbRight: Math.round(mb.right) }; });
-    res.push({ w, h, ok: r.d[0] <= 0 && r.d[1] <= 0 && r.d[2] >= w - 1 && r.d[3] >= h - 1 && Math.abs(r.dockBottom - (h - 5 * Math.min(1, w / 1440, h / 900))) < 2 && Math.abs(r.mbRight - w) < 2, ...r });
+    await page.goto(URL); await page.waitForTimeout(600);
+    await page.screenshot({ path: `${OUT}/stage-${name}-${w}x${h}.png` });
+    const r = await page.evaluate(() => {
+      const d = document.getElementById("desk").getBoundingClientRect(), dock = document.getElementById("dock").getBoundingClientRect();
+      return { d: [d.left, d.top, d.right, d.bottom], dockGap: d.bottom - dock.bottom, bg: getComputedStyle(document.body).backgroundImage };
+    });
+    const [l, t, rr, bb] = r.d, sw = rr - l, sh = bb - t, s = Math.min(w / 1440, h / 900);
+    const ok = Math.abs(sw / sh - 1.6) < 0.002 && l >= -0.5 && t >= -0.5 && rr <= w + 0.5 && bb <= h + 0.5 // whole stage visible, 16:10
+      && (Math.abs(sw - w) < 1 || Math.abs(sh - h) < 1) // fits the limiting direction
+      && Math.abs(l - (w - rr)) < 1 && Math.abs(t - (h - bb)) < 1 // centred
+      && Math.abs(r.dockGap - 5 * s) < 1 // Dock on the stage's bottom
+      && /tahoe\.jpg/.test(r.bg); // letterbox shows the wallpaper, not a plain colour
+    res.push({ name, w, h, ok, stage: [Math.round(l), Math.round(t), Math.round(sw), Math.round(sh)] });
     await ctx.close();
   }
-  check("scene fills the viewport at 1280x900, 1440x820, 1680x1050 (no bands; Dock and menu bar on the real edges)", res.every((r) => r.ok), JSON.stringify(res.map(({ w, h, ok, d }) => ({ w, h, ok, d }))));
+  check("stage: 16:10, scaled to fit, centred, never cropped; wallpaper all around (wide, tall, laptop)", res.every((r) => r.ok), JSON.stringify(res));
 }
 
 /* ---------- 14. (f) the bar leaves quickly when you click back to the app ---------- */
