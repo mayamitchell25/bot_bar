@@ -69,8 +69,10 @@ export function AppWindow({ selected, onSelect, badges, conciergeConfirmed, orig
         <div className="app-window-main">
           <ChatPane selected={selected} conciergeConfirmed={conciergeConfirmed} />
         </div>
+        {/* Reduced motion: no flight, so the icons simply fade with the window. */}
+        {reduced && <Sidebar selected={selected} onSelect={onSelect} badges={badges} layer="icons" />}
       </motion.div>
-      <Sidebar selected={selected} onSelect={onSelect} badges={badges} layer="icons" />
+      {!reduced && <Sidebar selected={selected} onSelect={onSelect} badges={badges} layer="icons" />}
     </motion.div>
   );
 }

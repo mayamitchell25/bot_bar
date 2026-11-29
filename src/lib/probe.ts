@@ -57,7 +57,7 @@ export function analyse(from = 0, to = Infinity): Issue[] {
   const ids = new Set<string>();
   fs.forEach((f) => Object.keys(f.s).forEach((k) => ids.add(k)));
   for (const id of ids) {
-    type Step = { t: number; d: number; ds: number; dop: number };
+    type Step = { t: number; dt: number; d: number; ds: number; dop: number };
     const steps: Step[] = [];
     for (let i = 1; i < fs.length; i++) {
       const a = fs[i - 1];
@@ -71,6 +71,7 @@ export function analyse(from = 0, to = Infinity): Issue[] {
       const vis = Math.max(p.o, q.o) > 0.15;
       steps.push({
         t: b.t,
+        dt: b.t - a.t,
         d: vis ? Math.hypot(q.x - p.x, q.y - p.y) : 0,
         ds: vis ? Math.max(Math.abs(q.w - p.w), Math.abs(q.h - p.h)) : 0,
         dop: Math.abs(q.o - p.o),
@@ -83,8 +84,8 @@ export function analyse(from = 0, to = Infinity): Issue[] {
       total.dop += st.dop;
     });
     for (const st of steps) {
-      if (st.d > 30 && st.d > 0.4 * total.d) issues.push({ t: st.t, id, kind: "jump", detail: `moved ${st.d.toFixed(0)}px of ${total.d.toFixed(0)}px in one frame` });
-      if (st.ds > 30 && st.ds > 0.4 * total.ds) issues.push({ t: st.t, id, kind: "resize", detail: `resized ${st.ds.toFixed(0)}px of ${total.ds.toFixed(0)}px in one frame` });
+      if (st.d > 30 && st.d > 0.4 * total.d) issues.push({ t: st.t, id, kind: "jump", detail: `moved ${st.d.toFixed(0)}px of ${total.d.toFixed(0)}px in one frame (${st.dt.toFixed(0)}ms)` });
+      if (st.ds > 30 && st.ds > 0.4 * total.ds) issues.push({ t: st.t, id, kind: "resize", detail: `resized ${st.ds.toFixed(0)}px of ${total.ds.toFixed(0)}px in one frame (${st.dt.toFixed(0)}ms)` });
       if (st.dop > 0.35 && st.dop > 0.4 * total.dop) issues.push({ t: st.t, id, kind: "opacity", detail: `opacity changed ${st.dop.toFixed(2)} of ${total.dop.toFixed(2)} in one frame` });
     }
   }

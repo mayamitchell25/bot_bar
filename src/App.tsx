@@ -2,16 +2,19 @@ import { animate, AnimatePresence, LayoutGroup, MotionConfig, useMotionValue, us
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BotId } from "./data/bots";
 import type { BadgeKind, Badges, ClearMode, Point, Zone } from "./lib/types";
-import { iconCenter, iconOffset, isVertical, N, nearestZone, zoneAnchor, zoneDistance } from "./lib/dock";
+import { ALONG, GRIP, iconCenter, iconOffset, isVertical, N, nearestZone, PAD, zoneAnchor, zoneDistance } from "./lib/dock";
+import { chime, tick } from "./lib/sound";
 import { springs } from "./lib/springs";
 import { mark } from "./lib/probe";
-import { useViewport } from "./hooks/useViewport";
+import { useViewport, windowRect } from "./hooks/useViewport";
 import { Desktop } from "./components/Desktop";
 import { AppWindow } from "./components/AppWindow";
 import { Bar } from "./components/Bar";
 import { DockTargets } from "./components/DockTargets";
 import { PreviewCard } from "./components/PreviewCard";
 import { clearModes } from "./components/Badge";
+import { SoundToggle } from "./components/SoundToggle";
+import { DemoCursor } from "./components/DemoCursor";
 
 type Mode = "app" | "bar";
 
@@ -46,6 +49,10 @@ export default function App() {
   vpRef.current = vp;
   const zoneRef = useRef(zone);
   zoneRef.current = zone;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  /** While the scripted demo runs, it drives notifications itself. */
+  const demoMode = useRef(false);
 
   /** Bots whose notification already fired (so the timeline never repeats them). */
   const fired = useRef(new Set<BotId>());
@@ -65,6 +72,7 @@ export default function App() {
     mark(`badge:${id}`);
     setBadges((b) => ({ ...b, [id]: { kind, at: performance.now() } }));
     setGlowKey((k) => k + 1);
+    chime();
   }, []);
 
   const clearBadge = useCallback((id: BotId, how: ClearMode) => {
@@ -82,12 +90,18 @@ export default function App() {
     mark("collapse");
     setHasCollapsed(true);
     setMode("bar");
+    if (reduced) {
+      // Reduced motion: the bar simply fades in where it lives.
+      barOpacity.set(0);
+      animate(barOpacity, 1, { duration: 0.22, ease: "easeOut" });
+    } else barOpacity.set(1);
+    if (demoMode.current) return;
     for (const step of TIMELINE) {
       if (fired.current.has(step.id)) continue;
       fired.current.add(step.id);
       timers.current.push(window.setTimeout(() => addBadge(step.id, step.kind), step.at));
     }
-  }, [mode, addBadge]);
+  }, [mode, addBadge, reduced, barOpacity]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -158,10 +172,11 @@ export default function App() {
       setOrigin(iconCenter(zone, { x: x.get(), y: y.get() }, index));
       setSelected(id);
       setMode("app");
+      if (reduced) animate(barOpacity, 0, { duration: 0.18, ease: "easeOut" });
       // Let the icon land in the sidebar first, then its badge shrinks away there.
       window.setTimeout(() => clearBadge(id, "shrink"), 450);
     },
-    [zone, x, y, clearBadge, closeCard],
+    [zone, x, y, clearBadge, closeCard, reduced, barOpacity],
   );
 
   // ---------- Drag + dock ----------
@@ -214,19 +229,22 @@ export default function App() {
       }
 
       const a = zoneAnchor(to, vpRef.current);
+      setDragging(false);
       if (reduced) {
-        // Reduced motion: no travel, just a quick fade to the dock.
-        animate(barOpacity, 0, { duration: 0.12 }).then(() => {
+        // Reduced motion: no travel or morph. Fade out, re-dock while invisible, fade in.
+        animate(barOpacity, 0, { duration: 0.12, ease: "easeOut" }).then(() => {
           x.set(a.x);
           y.set(a.y);
-          animate(barOpacity, 1, { duration: 0.18 });
+          setZone(to);
+          window.setTimeout(() => animate(barOpacity, 1, { duration: 0.18, ease: "easeOut" }), 34);
         });
+        window.setTimeout(tick, 120);
       } else {
         animate(x, a.x, { ...springs.dock, velocity: v.x });
         animate(y, a.y, { ...springs.dock, velocity: v.y });
+        window.setTimeout(tick, 170);
+        setZone(to);
       }
-      setZone(to);
-      setDragging(false);
       nearRef.current = null;
       setNearZone(null);
     },
@@ -240,6 +258,150 @@ export default function App() {
     },
     [clearBadge],
   );
+
+  // ---------- Demo mode (press D): auto-plays the whole story for recording ----------
+  const api = useRef({ collapse, open, addBadge, onIconEnter, onIconLeave, onCardEnter, onDragStart, onDragMove, onDragEnd });
+  api.current = { collapse, open, addBadge, onIconEnter, onIconLeave, onCardEnter, onDragStart, onDragMove, onDragEnd };
+  const cx = useMotionValue(0);
+  const cy = useMotionValue(0);
+  const [cursor, setCursor] = useState({ visible: false, pressed: false, click: 0 });
+  const demoRun = useRef(0);
+
+  const runDemo = useCallback(async () => {
+    const run = ++demoRun.current;
+    const alive = () => demoRun.current === run;
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const ease = [0.45, 0, 0.2, 1] as const;
+    const moveTo = (p: Point, duration = 0.6) =>
+      Promise.all([animate(cx, p.x, { duration, ease }), animate(cy, p.y, { duration, ease })]);
+    const press = async () => {
+      setCursor((c) => ({ ...c, pressed: true, click: c.click + 1 }));
+      await sleep(110);
+      setCursor((c) => ({ ...c, pressed: false }));
+    };
+    const vpNow = vpRef.current;
+    mark("demo:start");
+    demoMode.current = true;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+
+    // 0. Back to the opening shot: app open on Shopping, bar docked right, no badges.
+    if (modeRef.current === "bar") {
+      api.current.open("shopping", 0);
+      await sleep(800);
+    }
+    closeCard();
+    setSelected("shopping");
+    setConciergeConfirmed(false);
+    setBadges((b) => {
+      (Object.keys(b) as BotId[]).forEach((id) => (clearModes[id] = "fade"));
+      return {};
+    });
+    fired.current.clear();
+    setZone("right");
+    const right = zoneAnchor("right", vpNow);
+    x.set(right.x);
+    y.set(right.y);
+    setOrigin(right);
+    cx.set(vpNow.w * 0.6);
+    cy.set(vpNow.h * 0.62);
+    setCursor({ visible: true, pressed: false, click: 0 });
+    await sleep(1000);
+    if (!alive()) return;
+
+    // 1. Click away to the browser: the app collapses into the bar.
+    const r = windowRect(vpNow.w, vpNow.h);
+    const away = { x: r.left + r.width + (vpNow.w - r.left - r.width) * 0.45, y: r.top + r.height * 0.28 };
+    await moveTo(away, 0.75);
+    await press();
+    api.current.collapse();
+    await sleep(2200);
+    if (!alive()) return;
+
+    // 2. Concierge needs approval.
+    api.current.addBadge("concierge", "approval");
+    await sleep(1300);
+    if (!alive()) return;
+
+    // 3. Grab the bar by its handle and throw it to the bottom.
+    const c0 = { x: x.get(), y: y.get() };
+    const grip = { x: c0.x, y: c0.y - ALONG / 2 + PAD + GRIP / 2 };
+    await moveTo(grip, 0.7);
+    setCursor((c) => ({ ...c, pressed: true }));
+    await sleep(140);
+    api.current.onDragStart(grip);
+    const end = { x: vpNow.w / 2 - 30, y: vpNow.h - 175 };
+    const ctrl = { x: end.x + 340, y: grip.y + 260 };
+    await animate(0, 1, {
+      duration: 0.9,
+      ease: [0.5, 0, 0.6, 1],
+      onUpdate: (t) => {
+        const u = 1 - t;
+        const p = {
+          x: u * u * grip.x + 2 * u * t * ctrl.x + t * t * end.x,
+          y: u * u * grip.y + 2 * u * t * ctrl.y + t * t * end.y,
+        };
+        cx.set(p.x);
+        cy.set(p.y);
+        api.current.onDragMove(p);
+      },
+    });
+    api.current.onDragEnd(end);
+    setCursor((c) => ({ ...c, pressed: false }));
+    await sleep(1200);
+    if (!alive()) return;
+
+    // 4. Hover Concierge: the card grows out of the icon.
+    const bottom = zoneAnchor("bottom", vpNow);
+    await moveTo(iconCenter("bottom", bottom, 3), 0.75);
+    api.current.onIconEnter("concierge");
+    await sleep(1300);
+    if (!alive()) return;
+
+    // 5. Approve from the card.
+    const btn = document.querySelector("[data-approve]") as HTMLButtonElement | null;
+    if (btn) {
+      const br = btn.getBoundingClientRect();
+      api.current.onIconLeave();
+      setTimeout(() => api.current.onCardEnter(), 60);
+      await moveTo({ x: br.left + br.width / 2, y: br.top + br.height / 2 }, 0.6);
+      await sleep(250);
+      await press();
+      btn.click();
+    }
+    await sleep(1500);
+    if (!alive()) return;
+
+    // 6. Design's mockups are ready.
+    api.current.addBadge("design", "ready");
+    await sleep(1300);
+    if (!alive()) return;
+
+    // 7. Hover Design.
+    await moveTo(iconCenter("bottom", bottom, 2), 0.6);
+    api.current.onIconEnter("design");
+    await sleep(1500);
+    if (!alive()) return;
+
+    // 8. Click it: the app grows back out of the icon, straight into the Design chat.
+    await press();
+    api.current.onIconLeave();
+    api.current.open("design", 2);
+    await sleep(1600);
+    if (!alive()) return;
+    setCursor((c) => ({ ...c, visible: false }));
+    demoMode.current = false;
+    mark("demo:end");
+  }, [closeCard, cx, cy, x, y]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.key === "d" || e.key === "D") runDemo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [runDemo]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -292,6 +454,8 @@ export default function App() {
           )}
         </AnimatePresence>
         <DockTargets near={dragging ? nearZone : null} />
+        <SoundToggle />
+        <DemoCursor x={cx} y={cy} visible={cursor.visible} pressed={cursor.pressed} clickKey={cursor.click} />
       </LayoutGroup>
     </MotionConfig>
   );

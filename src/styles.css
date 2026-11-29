@@ -144,7 +144,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .bar-lift { flex: none; display: flex; }
 .bar { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 6px; touch-action: none; cursor: grab; }
 .bar.dragging { cursor: grabbing; }
-.bar-shadow { position: absolute; inset: 0; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.38), 0 6px 14px rgba(0, 0, 0, 0.2); pointer-events: none; }
+.bar-shadow { box-shadow: 0 22px 50px rgba(0, 0, 0, 0.38), 0 6px 14px rgba(0, 0, 0, 0.2); pointer-events: none; }
 .dock-target {
   position: fixed; z-index: 15; pointer-events: none;
   background: rgba(90, 140, 255, 0.10);
@@ -152,8 +152,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .bar.v { flex-direction: column; }
 .bar.h { flex-direction: row; }
+.bar-glass, .bar-shadow, .bar-glow { position: absolute; left: 50%; top: 50%; }
 .bar-glass {
-  position: absolute; inset: 0;
   background: rgba(14, 14, 17, 0.86);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
@@ -164,20 +164,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     0 2px 6px rgba(0, 0, 0, 0.18);
 }
 .bar-glow {
-  position: absolute; inset: 0; pointer-events: none;
+  pointer-events: none;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 14px rgba(140, 180, 255, 0.35);
 }
 .bar-grip { position: relative; background: rgba(255, 255, 255, 0.28); flex: none; }
-.bar.v .bar-glow {
-  position: absolute; inset: 0; pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 14px rgba(140, 180, 255, 0.35);
-}
-.bar-grip { width: 14px; height: 3px; margin: 3.5px 0; }
-.bar.h .bar-glow {
-  position: absolute; inset: 0; pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 14px rgba(140, 180, 255, 0.35);
-}
-.bar-grip { width: 3px; height: 14px; margin: 0 3.5px; }
+.bar.v .bar-grip { width: 14px; height: 3px; margin: 3.5px 0; }
+.bar.h .bar-grip { width: 3px; height: 14px; margin: 0 3.5px; }
 .bar-icon { position: relative; width: 28px; height: 28px; display: grid; place-items: center; cursor: inherit; }
 .bar-icon-mag { display: block; width: 28px; height: 28px; }
 
@@ -204,3 +196,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .card-btn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
 .card-btn.dismiss { background: rgba(255, 255, 255, 0.09); color: #c9c9cf; }
 .card-btn.dismiss:hover { background: rgba(255, 255, 255, 0.14); }
+
+/* ---------- Corner toggle + demo cursor ---------- */
+.sound-toggle {
+  position: fixed; left: 14px; bottom: 14px; z-index: 30; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; color: #e6e6ea; cursor: pointer;
+  background: rgba(14, 14, 17, 0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+.demo-cursor { position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; }
+.demo-cursor svg { display: block; margin: -2px 0 0 -2px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }
+.demo-ripple { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; background: rgba(59, 130, 246, 0.5); }

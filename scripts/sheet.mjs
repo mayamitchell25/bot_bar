@@ -3,7 +3,7 @@ import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 const [out, zoom, ...files] = process.argv.slice(2);
 const imgs = files
-  .map((f, i) => `<figure><img src="data:image/png;base64,${readFileSync(f).toString("base64")}" style="zoom:${zoom}"><figcaption>${i}</figcaption></figure>`)
+  .map((f, i) => `<figure><img src="data:image/${f.endsWith(".jpg") ? "jpeg" : "png"};base64,${readFileSync(f).toString("base64")}" style="zoom:${zoom}"><figcaption>${i}</figcaption></figure>`)
   .join("");
 const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: 1600, height: 400 } });
