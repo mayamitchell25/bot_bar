@@ -72,6 +72,16 @@ function cuts(fs) {
 }
 const outside = (s) => s && s.o > 0.01 && (s.l < VIS.x0 - 0.5 || s.t < VIS.y0 - 0.5 || s.r > VIS.x1 + 0.5 || s.b > VIS.y1 + 0.5);
 
+// one avatar's pose: unit rotation (deg) and eye offset in the face frame (pt); `screen` = the eye
+// offset rotated into screen space
+const avPose = (page, sel) => page.evaluate((sel) => {
+  const s = document.querySelector(sel), u = /rotate\(([-\d.]+)/.exec(s.querySelector(".unit").getAttribute("transform")), f = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(s.querySelector(".face").getAttribute("transform"));
+  const t = +u[1], x = +f[1], y = +f[2], a = t * Math.PI / 180;
+  return { bot: s.dataset.bot, tilt: t, fx: x, fy: y, sx: x * Math.cos(a) - y * Math.sin(a), sy: x * Math.sin(a) + y * Math.cos(a) };
+}, sel);
+const REST = { research: -24.6, inbox: -14.2, design: -15.0, support: -14.9, calendar: -14.7, writer: -13.9 };
+const TURN = { writer: 21.25, support: 17.5, inbox: 15.5, research: 15.3, design: 15.3, calendar: 15.3 };
+
 /* ---------- 1. motion has no cuts; stills of each state ---------- */
 {
   const page = await newPage();
@@ -217,25 +227,22 @@ function M_(v) { return v; }
   await page.context().close();
 }
 
-/* ---------- 8. eye-follow and sidebar row hover set and clear ---------- */
+/* ---------- 8. head-turn follows the cursor; sidebar row hover sets and clears ---------- */
 {
   const page = await newPage();
   const rowAv = async (i) => page.evaluate((i) => { const r = document.querySelectorAll("#sb .sbrow")[i].querySelector(".av").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, i);
-  const eyes = (sel) => page.evaluate((sel) => document.querySelector(sel).style.transform, sel);
   const rowBg = (i) => page.evaluate((i) => document.querySelectorAll("#sb .sbrow")[i].style.background, i);
   const a = await rowAv(1); await page.mouse.move(a.x + 120, a.y + 10, { steps: 5 }); await page.waitForTimeout(400);
-  const on = await eyes("#sb .sbrow:nth-child(2) .av .eyes"), bgOn = await rowBg(1);
+  const on = await avPose(page, "#sb .sbrow:nth-child(2) .av"), bgOn = await rowBg(1);
   await page.mouse.move(700, 450, { steps: 5 }); await page.waitForTimeout(500);
-  const off = await eyes("#sb .sbrow:nth-child(2) .av .eyes"), bgOff = await rowBg(1);
-  const ex = (s) => +(/translate\(([-\d.]+)px/.exec(s) || [0, 0])[1];
-  check("sidebar row: eyes follow the cursor and return on leave", ex(on) > 0.8 && Math.abs(ex(off)) < 0.15, `eyes x hovered ${ex(on).toFixed(2)}, after leave ${ex(off).toFixed(2)}`);
+  const off = await avPose(page, "#sb .sbrow:nth-child(2) .av"), bgOff = await rowBg(1);
+  check("sidebar row: the bot turns and looks at the cursor, then returns to rest", on.sx > 2.5 && Math.abs(on.tilt - (REST.inbox + TURN.inbox)) < 1 && Math.abs(off.tilt - REST.inbox) < 0.3 && Math.abs(off.fx - 2.9) < 0.2, `hovered: tilt ${on.tilt}, eyes on screen (${on.sx.toFixed(1)}, ${on.sy.toFixed(1)}); after leave: tilt ${off.tilt}, eyes (${off.fx}, ${off.fy})`);
   check("sidebar row: hover fill #202020 on, then off", /^rgb\(32, 32, 32\)$|rgba\(32, 32, 32, 1\)/.test(bgOn) && /, 0\)$/.test(bgOff), `hovered ${bgOn}, after leave ${bgOff}`);
   await collapseApp(page);
   const c = await cellPt(page, 1); await page.mouse.move(c.x, c.y - 40, { steps: 3 }); await page.mouse.move(c.x - 5, c.y + 15, { steps: 3 }); await page.waitForTimeout(400);
-  const bOn = await eyes("#cells .cell:nth-child(2) .eyes"); await page.mouse.move(700, 450, { steps: 5 }); await page.waitForTimeout(500);
-  const bOff = await eyes("#cells .cell:nth-child(2) .eyes");
-  const ey = (s) => +(/translate\([-\d.]+px, ([-\d.]+)px/.exec(s) || [0, 0, 0])[1];
-  check("bar avatar: eyes follow the cursor and return on leave", ey(bOn) > 0.8 && Math.abs(ey(bOff)) < 0.15, `eyes y hovered ${ey(bOn).toFixed(2)}, after leave ${ey(bOff).toFixed(2)}`);
+  const bOn = await avPose(page, "#cells .cell:nth-child(2) .av"); await page.mouse.move(700, 450, { steps: 5 }); await page.waitForTimeout(500);
+  const bOff = await avPose(page, "#cells .cell:nth-child(2) .av");
+  check("bar avatar: the bot turns and looks at the cursor, then returns to rest", bOn.sy > 2.5 && Math.abs(bOn.tilt - (REST.inbox + TURN.inbox)) < 1 && Math.abs(bOff.tilt - REST.inbox) < 0.3, `hovered: tilt ${bOn.tilt}, eyes on screen (${bOn.sx.toFixed(1)}, ${bOn.sy.toFixed(1)}); after leave: tilt ${bOff.tilt}`);
   await page.context().close();
 }
 
@@ -260,31 +267,21 @@ function M_(v) { return v; }
   await page.context().close();
 }
 
-/* ---------- 10. (b) hovering a bot freezes its idle motion and turns its face to the cursor ---------- */
+/* ---------- 10. (b) head-turn: still at rest, turns + looks on hover (~0.15s), others hold still ---------- */
 {
   const page = await newPage();
-  const bodyT = (sel) => page.evaluate((sel) => document.querySelector(sel).querySelector(".body").style.transform, sel);
-  const eyesT = (sel) => page.evaluate((sel) => document.querySelector(sel).querySelector(".eyes").style.transform, sel);
-  const num = (s, re) => +((re.exec(s) || [0, 0])[1]);
-  const rot = (s) => num(s, /rotate\(([-\d.]+)deg/), ex = (s) => num(s, /translate\(([-\d.]+)px/);
-  async function probe(sel, aim) {
-    // idle (working) motion before hovering
-    const idle = []; for (let k = 0; k < 6; k++) { idle.push(await bodyT(sel)); await page.waitForTimeout(60); }
-    await page.mouse.move(aim.x, aim.y, { steps: 4 }); await page.waitForTimeout(250);
-    const held = []; for (let k = 0; k < 6; k++) { held.push(await bodyT(sel)); await page.waitForTimeout(60); }
-    const eyes = await eyesT(sel);
-    await page.mouse.move(700, 470, { steps: 4 }); await page.waitForTimeout(700);
-    const after = []; for (let k = 0; k < 6; k++) { after.push(await bodyT(sel)); await page.waitForTimeout(60); }
-    return { idleMoves: new Set(idle).size > 1, heldStill: new Set(held).size === 1, rot: rot(held[0]), eyeX: ex(eyes), resumes: new Set(after).size > 1 };
-  }
-  // Shopping is always working (reading motion); aim the cursor to its right
-  const r = await page.evaluate(() => { const b = document.querySelector("#sb .sbrow .av").getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
-  const side = await probe("#sb .sbrow .av", { x: r.x + 150, y: r.y });
-  check("(b) sidebar row: idle stops, eyes go to the cursor, idle resumes", side.idleMoves && side.heldStill && side.eyeX > 2 && side.resumes, JSON.stringify(side));
-  await collapseApp(page);
-  const c = await cellPt(page, 0);
-  const inBar = await probe("#cells .cell:nth-child(1) .av", { x: c.x - 18, y: c.y + 3 });
-  check("(b) bar avatar: idle stops, eyes go to the cursor, idle resumes", inBar.idleMoves && inBar.heldStill && inBar.eyeX < -2 && inBar.resumes, JSON.stringify(inBar));
+  const sel = "#sb .sbrow:nth-child(6) .av", other = "#sb .sbrow:nth-child(5) .av"; // Movies (cone), Calendar
+  const rest = []; for (let k = 0; k < 5; k++) { rest.push(JSON.stringify(await avPose(page, sel))); await page.waitForTimeout(60); }
+  const c = await page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
+  const otherBefore = JSON.stringify(await avPose(page, other));
+  await page.mouse.move(c.x, c.y + 14);
+  const t0 = Date.now(); let settledAt = null;
+  for (let k = 0; k < 20; k++) { const p = await avPose(page, sel); if (settledAt === null && Math.abs(p.tilt - (REST.writer + TURN.writer)) < 0.4) settledAt = Date.now() - t0; await page.waitForTimeout(15); }
+  const held = await avPose(page, sel), otherDuring = JSON.stringify(await avPose(page, other));
+  await page.mouse.move(c.x + 300, c.y + 300); await page.waitForTimeout(400);
+  const back = await avPose(page, sel);
+  const ok = new Set(rest).size === 1 && Math.abs(held.tilt - (REST.writer + TURN.writer)) < 0.3 && held.sy > 2.5 && otherBefore === otherDuring && Math.abs(back.tilt - REST.writer) < 0.2 && settledAt !== null && settledAt < 250;
+  check("(b) head-turn: still at rest; the hovered bot turns upright and looks at the cursor; others hold still; back to rest on leave", ok, `rest static: ${new Set(rest).size === 1}; hover tilt ${held.tilt} (rest ${REST.writer} + turn ${TURN.writer}), eyes on screen (${held.sx.toFixed(1)}, ${held.sy.toFixed(1)}); settled ~${settledAt}ms (incl. polling latency); neighbour unchanged: ${otherBefore === otherDuring}; after leave tilt ${back.tilt}`);
   await page.context().close();
 }
 
@@ -304,57 +301,51 @@ function M_(v) { return v; }
 /* ---------- 12. (d) bar and sidebar avatars are the same component, with identical colours ---------- */
 {
   const page = await newPage();
-  const side = await page.evaluate(() => [...document.querySelectorAll("#sb .sbrow .av")].map((s) => ({ bot: s.dataset.bot, fill: s.querySelector(".body path").getAttribute("fill"), d: s.querySelector(".body path").getAttribute("d").length })));
+  const side = await page.evaluate(() => [...document.querySelectorAll("#sb .sbrow .av")].map((s) => ({ bot: s.dataset.bot, fill: s.querySelector(".unit path").getAttribute("fill"), d: s.querySelector(".unit path").getAttribute("d").length })));
   await collapseApp(page);
-  const bar = await page.evaluate(() => [...document.querySelectorAll("#cells .cell .av")].map((s) => ({ bot: s.dataset.bot, fill: s.querySelector(".body path").getAttribute("fill"), d: s.querySelector(".body path").getAttribute("d").length, op: getComputedStyle(s).opacity, filter: getComputedStyle(s).filter, blend: getComputedStyle(s).mixBlendMode })));
+  const bar = await page.evaluate(() => [...document.querySelectorAll("#cells .cell .av")].map((s) => ({ bot: s.dataset.bot, fill: s.querySelector(".unit path").getAttribute("fill"), d: s.querySelector(".unit path").getAttribute("d").length, op: getComputedStyle(s).opacity, filter: getComputedStyle(s).filter, blend: getComputedStyle(s).mixBlendMode })));
   const same = side.every((v, i) => v.fill === bar[i].fill && v.d === bar[i].d);
   const clean = bar.every((v) => v.op === "1" && v.filter === "none" && v.blend === "normal");
   check("(d) bar avatars = sidebar avatars (same shape, same P3 fill, no opacity/filter/blend)", same && clean, side.map((v, i) => `${v.bot}:${v.fill === bar[i].fill ? "same" : "DIFF"}`).join(" "));
   await page.context().close();
 }
 
-/* ---------- 13. (e) every bot looks at the cursor, tilted and dancing ones included ---------- */
+/* ---------- 13. (e) every bot looks at the cursor (eyes in screen space, any shape, any tilt) ---------- */
 {
   const page = await newPage(); await collapseApp(page);
-  const errs = [];
+  const errs = [], bad = [];
   for (let i = 0; i < 6; i++) {
     for (const ang of [0, 90, 180, 270]) {
       const c = await cellPt(page, i), rad = ang * Math.PI / 180;
       await page.mouse.move(c.x, c.y); await page.waitForTimeout(80);
       await page.mouse.move(c.x + Math.cos(rad) * 16, c.y + Math.sin(rad) * 16, { steps: 3 }); await page.waitForTimeout(350);
-      const g = await page.evaluate((i) => {
-        const svg = document.querySelectorAll("#cells .cell .av")[i];
-        const e = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(svg.querySelector(".eyes").style.transform) || [0, 0, 0];
-        return { x: +e[1], y: +e[2] }; // the eye layer is unrotated: its translation is the on-screen offset
-      }, i);
-      let d = Math.atan2(g.y, g.x) * 180 / Math.PI - ang; d = ((d + 540) % 360) - 180;
-      errs.push(Math.abs(d));
-      if (Math.abs(d) > 20) errs.push(`bot ${i} at ${ang}deg: looks ${(Math.atan2(g.y, g.x) * 180 / Math.PI).toFixed(0)}deg`);
+      const p = await avPose(page, `#cells .cell:nth-child(${i + 1}) .av`);
+      let d = Math.atan2(p.sy, p.sx) * 180 / Math.PI - ang; d = ((d + 540) % 360) - 180;
+      errs.push(Math.abs(d)); if (Math.abs(d) > 20) bad.push(`${p.bot} at ${ang}deg looks ${(Math.atan2(p.sy, p.sx) * 180 / Math.PI).toFixed(0)}deg`);
     }
   }
-  const nums = errs.filter((e) => typeof e === "number"), bad = errs.filter((e) => typeof e === "string");
-  check("(e) every bar avatar's eyes point at the cursor (4 directions x 6 bots)", !bad.length, bad.length ? bad.join("; ") : `largest angle error ${Math.max(...nums).toFixed(1)}deg`);
+  check("(e) every bar avatar's eyes point at the cursor (4 directions x 6 bots)", !bad.length, bad.length ? bad.join("; ") : `largest angle error ${Math.max(...errs).toFixed(1)}deg`);
   await page.context().close();
 }
 
-/* ---------- 15. eyes are upright pills that only ever translate ---------- */
+/* ---------- 15. each avatar is one unit: eyes inside the rotating body; no blink or squash ---------- */
 {
   const page = await newPage(); await collapseApp(page);
   const bad = [];
-  for (let k = 0; k < 40; k++) { // sample for ~2s while hovering and moving around every bot
+  for (let k = 0; k < 30; k++) {
     const i = k % 6, c = await cellPt(page, i);
     await page.mouse.move(c.x + Math.cos(k) * 15, c.y + Math.sin(k) * 15); await page.waitForTimeout(50);
-    const r = await page.evaluate(() => [...document.querySelectorAll(".av .eyes")].map((g) => ({
-      g: g.style.transform, mask: !!g.closest("mask"), rects: [...g.querySelectorAll("rect")].map((r) => ({ t: r.style.transform, a: r.getAttribute("transform"), p: r.parentNode.getAttribute("transform"), w: +r.getAttribute("width"), h: +r.getAttribute("height") })),
-      inBody: !!g.closest(".body"),
-    })));
+    const r = await page.evaluate(() => [...document.querySelectorAll(".av")].filter((s) => s.querySelector(".unit")).map((s) => {
+      const face = s.querySelector(".face"), unit = s.querySelector(".unit");
+      return { inUnit: unit.contains(face), rectT: [...face.querySelectorAll("rect")].map((r) => r.style.transform).join(""), faceT: face.getAttribute("transform") };
+    }));
     for (const e of r) {
-      if (e.g && !/^translate\([-\d.]+px, [-\d.]+px\)$/.test(e.g)) bad.push(`eye layer transform "${e.g}"`);
-      if (e.inBody) bad.push("eye layer inside the rotating body");
-      for (const q of e.rects) { if (q.t || q.a || (q.p && !/^$/.test(q.p) && q.p !== null && !e.mask)) bad.push(`eye rect transform ${q.t || q.a}`); if (!(q.h > q.w)) bad.push("eye not an upright pill"); }
+      if (!e.inUnit) bad.push("eyes outside the rotating unit");
+      if (e.rectT) bad.push(`eye scale/blink "${e.rectT}"`);
+      if (!/^translate\([-\d.]+ [-\d.]+\)$/.test(e.faceT)) bad.push(`face transform "${e.faceT}"`);
     }
   }
-  check("eyes: upright pills, translate-only, never rotated/skewed/scaled, not inside the body", !bad.length, bad.slice(0, 3).join("; ") || "40 samples across all bots");
+  check("avatar = one unit: eyes rotate with the body, move by translation, no blink/squash", !bad.length, bad.slice(0, 3).join("; ") || "30 samples across all bots");
   await page.context().close();
 }
 

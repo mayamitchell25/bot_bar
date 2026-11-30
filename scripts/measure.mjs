@@ -2,6 +2,7 @@
 //   avatars <png> "<name:cx:cy>" ...   trace each avatar: outline (sub-pixel, 0.5 coverage), tilt, eyes, colours
 //   boxes <png> x0 y0 x1 y1 <fg-luma-min>  bounding boxes of bright items along x (menu bar items, text runs)
 //   rows  <png> x0 y0 x1 y1 <fg-luma-min>  same, along y (text lines)
+//   blobs <png> x0 y0 x1 y1 <min-dist>      runs along y of pixels differing from the region's background (any colour)
 // Prints JSON. Colours are sampled in Display P3.
 import { chromium } from "playwright-core";
 const [mode, file, ...rest] = process.argv.slice(2);
@@ -18,6 +19,12 @@ const out = await page.evaluate(async ({ mode, file, rest }) => {
   const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   const median = (arr) => { const s = [...arr].sort((a, b) => a - b); return s[s.length >> 1]; };
+  if (mode === "blobs") {
+    const [x0, y0, x1, y1, dmin] = rest.map(Number);
+    const bgc = px(x0, y0), runs = []; let s = -1;
+    for (let y = y0; y < y1; y++) { let any = false; for (let x = x0; x < x1; x++) if (dist(px(x, y), bgc) > dmin) { any = true; break; } if (any && s < 0) s = y; if (!any && s >= 0) { runs.push([s, y - 1]); s = -1; } }
+    return runs.filter(([a, b]) => b - a > 8).map(([a, b]) => { let xa = 1e9, xb = -1; for (let y = a; y <= b; y++) for (let x = x0; x < x1; x++) if (dist(px(x, y), bgc) > dmin) { xa = Math.min(xa, x); xb = Math.max(xb, x); } return { y0: a, y1: b, x0: xa, x1: xb, cx: (xa + xb) / 2, cy: (a + b) / 2 }; });
+  }
   if (mode === "boxes" || mode === "rows") {
     const [x0, y0, x1, y1, lmin] = rest.map(Number), along = mode === "boxes";
     const hit = []; for (let a = along ? x0 : y0; a < (along ? x1 : y1); a++) { let any = false; for (let b = along ? y0 : x0; b < (along ? y1 : x1); b++) { const p = along ? px(a, b) : px(b, a); if (luma(p) >= lmin) { any = true; break; } } hit.push(any); }
@@ -39,7 +46,7 @@ const out = await page.evaluate(async ({ mode, file, rest }) => {
     const bg = [0, 1, 2].map((k) => median(border.map((p) => p[k])));
     // body colour: the most common bright, far-from-bg colour in the centre region
     const cand = []; for (let y = cy - 14; y <= cy + 14; y++) for (let x = cx - 14; x <= cx + 14; x++) { const p = px(x, y); if (dist(p, bg) > 80) cand.push(p); }
-    cand.sort((a, b) => luma(b) - luma(a));
+    cand.sort((a, b) => dist(b, bg) - dist(a, bg));
     const body = [0, 1, 2].map((k) => median(cand.slice(0, Math.max(1, cand.length >> 1)).map((p) => p[k])));
     // coverage of the silhouette: eyes count as body (they sit inside it)
     const full = dist(body, bg);
@@ -70,7 +77,9 @@ const out = await page.evaluate(async ({ mode, file, rest }) => {
     }
     // eyes: dark blobs inside the silhouette
     const eyeMask = new Uint8Array(N * N);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (outside[y * N + x]) continue; const p = px(X0 + x, Y0 + y); if (luma(p) < luma(body) * 0.45 && dist(p, body) > 60) eyeMask[y * N + x] = 1; }
+    // eyes are cut-outs: pixels inside the silhouette that look like the background (works in
+    // dark mode, where they read dark, and in light mode, where they read light)
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (outside[y * N + x]) continue; const p = px(X0 + x, Y0 + y); if (dist(p, bg) < 0.45 * full && dist(p, body) > 0.5 * full) eyeMask[y * N + x] = 1; }
     const seen = new Uint8Array(N * N), eyes = [];
     for (let i = 0; i < N * N; i++) {
       if (!eyeMask[i] || seen[i]) continue; const q = [i], blob = []; seen[i] = 1;
